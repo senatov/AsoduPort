@@ -255,6 +255,111 @@ build floor for publishing because runner-local counters are ephemeral. See
 **[docs/release.md](docs/release.md)** for signing, notary credentials, headless
 DMG creation, CI inputs, and the complete version/build contract.
 
+## Scripts reference
+
+All automation lives in `Scripts/` as ZSH scripts. They fall into three
+groups: **version/build stamping**, **app/DMG packaging**, and **verification**.
+Every script is idempotent and safe to re-run; none of them writes to the
+canonical `data/asodu.db`.
+
+### Version and build stamping
+
+| Script | What it does |
+|---|---|
+| `next_release_version.zsh` | Prints the next four-component RELEASE version. With no argument it reads the highest `v[0-9]*` git tag (or the `gui/resources/release_version.asc` seed when no tag exists) and increments with carry at 9: `0.1.0.9 → 0.1.1.0`, `0.9.9.9 → 1.0.0.0`. An explicit argument (with or without a leading `v`) overrides detection. Three-component input is normalized to four. |
+| `reserve_release_build.zsh` | Reserves the next monotonic build number. The counter lives in the git common directory (`.git/asodu-release-build`), so it survives stamp restores and is shared across linked worktrees. `gui/resources/release_build.asc` acts as a seed floor for fresh clones. `ASODU_RELEASE_BUILD` (or legacy `RELEASE_BUILD`) sets an explicit floor — a higher value wins, a lower one is ignored. Access is serialized with `zsystem flock`, so concurrent reserves are unique and consecutive. |
+| `refreshVersionFile.zsh` | Writes the four version stamp files into `gui/resources/`: `release_version.asc` (four-component version), `release_build.asc` (build number), `curr_version.asc` (human-readable `version (build N) — date` stamp, no hostname), and `release_date.asc` (`YYYY.MM.DD`). Requires `RELEASE_VERSION` and `RELEASE_BUILD` environment variables; validates both before writing. |
+| `stamp_version.zsh` | Thin wrapper that delegates to `refreshVersionFile.zsh`. Exists so callers have a stable, intention-revealing name. |
+
+### App and DMG packaging
+
+| Script | What it does |
+|---|---|
+| `release.zsh` | The main packaging driver. Runs nine steps: (1) determine version, (2) reserve build + stamp version files, (3) `cargo build --release -p asodu-gpui`, (4) stage the `.app` bundle (binary, launcher, `Info.plist`, icon, read-only `data/` copies), (5) code-sign (Developer ID or ad-hoc), (6) create a compressed UDZO DMG with Applications symlink, background, and volume icon, (7) optionally notarize via `notarytool`, (8) optionally tag/push/publish to GitHub, (9) collect artifacts into `build/release/`. Default is **local only** — nothing is tagged, pushed, or uploaded without `--publish`. Backs up version stamps before stamping and restores them on failure. |
+| `publish_release.zsh` | One-command publishing wrapper. Auto-selects the single available `Developer ID Application` identity from the keychain, extracts the team ID from the identity name, then `exec`s `release.zsh --publish "$@"`. Fails fast when zero or multiple identities are found — set `ASODU_SIGN_IDENTITY` and `ASODU_TEAM_ID` explicitly to override. Notarization is never implied; `--notarize` still requires its own credentials. |
+| `generate_launcher.zsh` | Writes the macOS app launcher shell script into the bundle at `Contents/MacOS/<AppName>`. The launcher sets `ASODU_DATA_DIR` to the read-only `Contents/Resources/data`, sets `ASODU_DB` to `~/Library/Application Support/ASODU Port/asodu.db`, and on first launch atomically seeds the user DB from the bundled copy (via `zsystem flock` + no-clobber hard link, so concurrent first launches and interrupted copies are safe). Rejects `ASODU_DB` overrides that point inside the app bundle, contain `.`/`..`, are relative, or alias the bundled seed via symlink/hardlink. |
+| `generate_app_icon.zsh` | Renders `gui/assets/asodu.svg` into an `.icns` file (16/32/128/256/512 px plus `@2x` variants via `rsvg-convert` + `iconutil`). Best-effort: exits 0 with a warning when tools or the source SVG are missing, so local packaging continues without a custom icon. Used for both the app bundle icon and the DMG volume icon. |
+| `generate_dmg_background.zsh` | Renders `Scripts/dmg_background.svg` (the tracked vector original) into a 660×400 PNG for the DMG Finder window background. Default output is `build/release/dmg_background.png` (git-ignored). Requires `rsvg-convert`. |
+| `dmg_image_commands.zsh` | **Sourced library** (not executed directly) providing DMG helper functions: `dmg_image_select_backend` (picks `diskutil image` on macOS versions that support UDSB/UDZO, else falls back to `hdiutil`), `dmg_image_create_rw`, `dmg_image_attach`, `dmg_image_detach`, `dmg_image_convert` (to compressed UDZO), `dmg_image_remove_rw`, and volume-icon helpers `apply_dmg_volume_icon` / `verify_dmg_volume_icon` / `dmg_volume_icon_tools_available` (using `SetFile`/`GetFileInfo`). |
+| `dmg_background.svg` | Tracked vector source for the DMG Finder background (old-paper style, 660×400). Not a script — consumed by `generate_dmg_background.zsh`. |
+
+### Verification
+
+| Script | What it does |
+|---|---|
+| `verify_release_bundle.zsh` | Validates a staged `.app` bundle: `Info.plist` lints and its `CFBundleShortVersionString`/`CFBundleVersion` match the expected version/build; launcher and binary exist, are executable, and the binary is Mach-O; the launcher sets `ASODU_DATA_DIR`/`ASODU_DB` and seeds from the bundled DB; exactly five `asodu-vector-1` slide JSONs and one `asodu-animations-1` file are staged and (with `ASODU_SOURCE_DIR` set) byte-identical to the source; no bundle file or binary linkage references the source checkout. Called by `release.zsh` at step 4; also usable standalone. |
+| `test_release_automation.zsh` | Self-contained test suite for the release scripts. Creates a throwaway git repo under `/tmp`, copies the version/build/launcher scripts into it, and runs ~50 assertions covering: version carry at every digit, default version selection (seed vs. tag), stamp file contents, build-number monotonicity (seed floor, explicit floor, counter survival, corrupt-file rejection), concurrent build reserves, launcher behavior (first-launch seeding, second-launch preservation, bundle-escape rejection, concurrent first launches), publish-wrapper identity auto-detection and ambiguity rejection, and partial-backup failure safety. The real checkout and canonical data are never touched. |
+
+### Building the app with the scripts
+
+**Prerequisites** (once): Rust 1.101.0 via `rustup`, Xcode Command Line Tools,
+`rsvg-convert` (`brew install librsvg`) for icon/DMG background rendering.
+
+**Development build** (no scripts needed):
+
+```bash
+rustup run 1.101.0 cargo build -p asodu-gpui
+cp data/asodu.db /tmp/asodu-gpui.db
+ASODU_DB=/tmp/asodu-gpui.db ./target/debug/asodu-gpui
+```
+
+**Packaged `.app` + DMG** (local, nothing leaves the machine):
+
+```bash
+# 1. Verify the release scripts themselves (optional, ~seconds):
+zsh Scripts/test_release_automation.zsh
+
+# 2. Build, stage, sign (ad-hoc), and pack the DMG:
+zsh Scripts/release.zsh --allow-dirty     # omit --allow-dirty on a clean tree
+
+# Artifacts land in build/release/:
+#   AsoduPort.app          — double-clickable app bundle
+#   AsoduPort-<version>.dmg — distributable disk image
+```
+
+`release.zsh` automatically computes the next version and reserves the next
+build number. To pin them explicitly:
+
+```bash
+zsh Scripts/release.zsh 0.1.2.0 --allow-dirty
+ASODU_RELEASE_BUILD=42 zsh Scripts/release.zsh --allow-dirty
+```
+
+**Publishing to GitHub** (requires a clean `main`, `gh auth login`, and a
+Developer ID certificate):
+
+```bash
+zsh Scripts/publish_release.zsh              # auto-detects signing identity
+zsh Scripts/publish_release.zsh --notarize   # also submits to Apple notarytool
+```
+
+**Individual steps** (for debugging or custom pipelines):
+
+```bash
+# What version would be next?
+zsh Scripts/next_release_version.zsh
+
+# What build number would be reserved?
+zsh Scripts/reserve_release_build.zsh
+
+# Stamp version files manually:
+RELEASE_VERSION=0.1.2.0 RELEASE_BUILD=42 zsh Scripts/stamp_version.zsh
+
+# Validate an already-staged .app:
+ASODU_SOURCE_DIR="$PWD" zsh Scripts/verify_release_bundle.zsh \
+  build/release/AsoduPort.app 0.1.2.0 42
+
+# Regenerate just the icon or DMG background:
+zsh Scripts/generate_app_icon.zsh /tmp/AppIcon.icns
+zsh Scripts/generate_dmg_background.zsh /tmp/dmg_bg.png
+```
+
+See **[docs/release.md](docs/release.md)** for the complete environment
+variable reference (`ASODU_SIGN_IDENTITY`, `ASODU_TEAM_ID`,
+`ASODU_KEYCHAIN_PROFILE`, `ASODU_NOTARY_KEY`, `ASODU_RELEASE_CI`,
+`ASODU_RELEASE_SKIP_DMG`, `ASODU_RELEASE_SKIP_FINDER`, and others), signing and
+notarization setup, headless DMG creation, and the CI workflow contract.
+
 ## SQLite and authoritative migration
 
 Btrieve was a record-oriented navigational DBMS with indexes, not an object
