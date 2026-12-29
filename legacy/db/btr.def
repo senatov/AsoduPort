@@ -1,0 +1,188 @@
+/*****************************************************************************/
+
+const      B_OPEN      =    0 ;
+const      B_CLOSE     =    1 ;
+const      B_INSERT    =    2 ;
+const      B_UPDATE    =    3 ;
+const      B_DELETE    =    4 ;
+const      B_GET_EQ    =    5 ;
+const      B_GETNEXT  =     6 ;
+const      B_GETPREV   =    7 ;
+const      B_GETGRT    =    8 ;
+const      B_GETGRTorEQUAL= 9 ;
+const      B_GETLESS      =10 ;
+const      B_GETLOWEST =   12 ;
+const      B_GET_LAST   =  13;
+const      B_CREATE     =  14 ;
+const      B_STAT      =   15;
+const      B_SET_DIR   =   17;
+const      B_GET_POS  =    22 ;
+const      B_GET_DIR  =    23;
+const      B_STEPNEXT =    24;
+const      B_ULOCK    =    27;
+const      B_RESET    =    28;
+const      B_STEPFIR  =    33;
+const      B_LOCK     =   100;
+
+/*****************************************************************************/
+/*                         Values to define key attributes                   */
+/*****************************************************************************/
+
+const      DUP        =     1 ;/* allows duplicates */
+const      MOD        =     2 ;/* able to change key */
+const      BIN        =     4 ;/* binary */
+const      NL        =      8 ;/* null */
+const      SEG       =     16 ;/* segmented */
+const      ALT       =     32 ;/* alternative collating sequence */
+const      DES      =      64 ;      /* Descending */
+const      SUP      =     128;       /* Supplemental */
+const      EXT      =     256;       /* Extended Type */
+
+/***************************************************************************/
+/*            File flags.                                                  */
+/***************************************************************************/
+const      VARIABLE_LENGTH= 1 ;  /* Variable length records are allowed */
+const      BLANK_TRUNCATE = 2 ;   /* Blank truncation for v. len. needed */
+const      TEN_PER      =  64 ;   /* Ten percent free space v. len. */
+const      TWENTY_PER  =  128 ;   /* Twenty */
+const      THIRTY_PER  =  192;    /* Thirty */
+
+/*****************************************************************************/
+/*                        Different Key Types                                */
+/*****************************************************************************/
+
+const      B_STRING         = 0 ;
+const      B_INTEGER        = 1 ;
+const      B_FLOAT          = 2 ;
+const      B_DATE           = 3 ;
+const      B_TIME           = 4 ;
+const      B_DECIMAL       =  5 ;
+const      B_MONEY         =  6;
+const      B_LOGICAL     =    7 ;
+const      B_NUMERIC     =    8 ;
+const      B_BFLOAT       =   9 ;
+const      B_LSTRING      =  10;
+const      B_ZSTRING      =  11 ;
+const      B_UBINARY      =  14 ;
+
+/*****************************************************************************/
+/*                        Modes for Btrieve file open calls                  */
+/*****************************************************************************/
+
+const      FAST        =   -1 ;/* increases performance by disabling */
+					/* automatic data recovery capability */
+const      RECOV      =    -2 ;/* to open a damaged file which can't */
+					/* be recovered automatically	      */
+const      NORMAL      =    0 ;
+
+/*****************************************************************************/
+/*                           Miscellaneous defines                           */
+/*****************************************************************************/
+
+const      FCB_SIZE     = 128 ;/* needed for file control buffer */
+
+const      MAX_NO_KEYS   = 64 ;      /* PRO-C limit  		  */
+const      MAX_FILES    =   8  ;     /* PRO-C limit                    */
+const      MAXREC_LEN    = 2048 ;    /* PRO-C limit                    */
+
+const      MAX_NO_SEGS  =   3 ;   /* this can be adjusted as appropriate */
+
+const      FILENAME_LEN  =  15 ;
+const      UNUSED        = -1  ;     /* nb fd of 0 is valid            */
+const      YES           =  1  ;
+const      NO           =  0   ;
+
+/******************************************************************************
+			Btrieve Error Codes
+*******************************************************************************/
+
+const      BTBADOPEN     =  3  ;
+const      BTKEYNFOUND    = 4  ;
+const      BTDUP          = 5 ;/* where no duplicates are allowed */
+const      BTINDEXPOSN    = 7 ;
+const      BTNO_MORE_RECS = 9 ;
+const      BTNO_FILE      =12 ;//probably need to create it
+const      BTNO_BTRIEVE   =20 ;	/* btrieve not started */
+const      BTTOOMANYKEY =  73 ;
+const      BTRECLEN      = 74;
+const      BTLOCKED_1    = 84;    /* btrieve locked record codes */
+const      BTLOCKED_2    = 85;
+
+
+/****( proc.io )*********************************************************/
+/*                                                                      */
+/* PRO-C  -  Copyright (c) 1988 Vestronix Inc.                          */
+/* 18 OCT 88                                                            */
+/*                                                                      */
+/************************************************************************/
+/*
+ * Necessary defines for the PRO-C interface to ANY file manager.
+*/
+
+const    KEY_UNIQUE     =0;
+const    KEY_DUPLICATE  =1;
+
+const 	CHR_KEY =0 ;
+const 	INT_KEY =1 ;
+const 	FLT_KEY =2 ;
+const 	DBL_KEY =3 ;
+
+const	CHRTYP	=0 ;
+const	INTTYP =1 ;
+const	LNGTYP	=2 ;
+const	FLTTYP = 3 ;
+const 	DBLTYP	=4;
+const	DATTYP	=5 ;
+const	LOGTYP	=6;
+
+/*
+* Ok, this structure is passed in the Open_file call to the IO? routines,
+* and is used primarily for the Numeric Keys in C-Isam, and also for the
+* New Dbase III interface. NA.
+*/
+ struct fldinfo
+
+{
+	char *fldname;
+	int fldtype;
+	int fldlen;
+	int fldnumlen;		/* Length of numeric field from Edit Mask (dbase only) */
+	int flddeclen;		/* Decimal Field Length (dbase only) */
+	int fldstart;		/* Field Offset within record */
+};
+
+
+/*
+* File Access Modes
+*/
+const    UPDATE_MODE =    1 ;
+const    READ_MODE    =   2 ;
+const    OUTPUT_MODE =    3 ;
+const    APPEND_MODE =    4 ;
+
+const    SUCCESS   =      0 ;
+const    ERASE     =      0 ;
+const    DISP      =      1 ;
+const    EXACT     =      1 ;
+const    PART      =      0 ;
+
+
+// Error Codes returned from the I/O interfaces.
+
+const    IOADD     =    -90;
+const    IO_NO_ADMIN =  -80;
+const    IONOLOGON  =   -20;
+const    IONONEXT   =   -11;
+const    IONOLOCK   =   -10;
+const    IOLOCKED   =    -9;
+const    IOEOF      =    -8;
+const    IOTOF      =    -7;
+const    IODUP      =    -6;
+const    IONOKEY    =    -5;
+const    IOINDEXPOSN=    -4;
+const    IOBADOPEN   =   -3;
+const    IONOFILE   =    -2;
+const    IOERROR    =    -1;
+const    IOGOOD     =     0;
+
+

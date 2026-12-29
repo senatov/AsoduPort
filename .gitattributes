@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.exe binary
+*.com binary
+*.obj binary
+*.chr binary
+*.btr binary
+*.pre binary
+*.sld binary
+*.prj binary
+*.dsk binary
