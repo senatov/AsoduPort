@@ -12,6 +12,7 @@ FetchContent_Declare(tvision
 )
 FetchContent_MakeAvailable(tvision)
 
-add_executable(asodu src/main.cpp src/emulator.cpp src/graph.cpp)
+add_executable(asodu src/main.cpp src/emulator.cpp src/graph.cpp src/sld.cpp src/mimic.cpp)
+target_compile_definitions(asodu PRIVATE ASODU_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/legacy/data")
 target_compile_features(asodu PRIVATE cxx_std_20)
 target_link_libraries(asodu PRIVATE tvision::tvision)
