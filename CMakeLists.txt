@@ -12,6 +12,6 @@ FetchContent_Declare(tvision
 )
 FetchContent_MakeAvailable(tvision)
 
-add_executable(asodu src/main.cpp src/emulator.cpp)
+add_executable(asodu src/main.cpp src/emulator.cpp src/graph.cpp)
 target_compile_features(asodu PRIVATE cxx_std_20)
 target_link_libraries(asodu PRIVATE tvision::tvision)

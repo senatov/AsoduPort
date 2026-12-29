@@ -9,15 +9,30 @@ from MS-DOS / Borland C++ to modern **C++20** on macOS (Apple Silicon).
 - Build: CMake; the Xcode project is generated from `CMakeLists.txt`
 - Data source: **software telemetry emulator** — no hardware ADC, no serial
   ports required
+- Trends: **text-mode braille plots** in separate windows
 - Database: **SQLite** instead of Btrieve (see "Btrieve replacement")
 - Language: **English (US)** across UI, code comments and documentation
+
+## Demo
+
+Native TUI demo in Terminal.app: the current-values panel on the left and two
+braille trend windows on the right (T-101 temperature, P-101 pressure).
+Curves fill from the right as samples arrive (two samples per second).
+
+![ASODU native demo: current values panel and braille trend windows](docs/img/demo-trends.png)
+
+The screenshot is captured from the application window only
+(`docs/img/demo-trends.png`).
 
 ## Repository layout
 
 - `src/` — new port code (C++20):
-  - `main.cpp` — TUI application (TApplication, menu, live "Current values" panel)
+  - `main.cpp` — TUI application (TApplication, menus, live "Current values"
+    panel, trend window management)
   - `emulator.h/.cpp` — telemetry emulator: analog tags (sine + noise with
     setpoints and alarms) and discrete tags (pumps, emergency stop)
+  - `graph.h/.cpp` — trend storage (ring buffer) and braille plot view
+    (2x4 dots per character cell), trend windows
 - `legacy/` — original 1995 sources, transcoded from CP866 to UTF-8, file names
   lowercased, comments and docs translated to English, grouped by module:
   - `legacy/core/` — system core: `beta.cpp/.h`, `as_init.cpp`, `as_curr.cpp`, `as_tune.cpp`
@@ -31,6 +46,7 @@ from MS-DOS / Borland C++ to modern **C++20** on macOS (Apple Silicon).
   - `legacy/build/` — original Borland project files: `beta.prj`, `beta.dsk`, `d.bat`, `p.bat`
   - `legacy/bin/` — `beta.exe`, `btrieve.exe`, `swapecho.com`, `egavga.obj`, `rlit.chr`
   - `legacy/data/` — Btrieve databases (`.btr`, `.pre`) and AutoCAD mimic slides (`.sld`)
+- `docs/img/` — demo screenshots
 - `CMakeLists.txt` — single build config; tvision is fetched via FetchContent
   (pinned to commit `a098e9a`)
 
@@ -55,9 +71,16 @@ cmake --build build --parallel
 ./build/asodu          # TUI application, run in a terminal
 ```
 
-Controls: `Alt+S` — System menu, `Alt+X` — exit, `F10` — menu.
-The "Current values (emulated)" panel refreshes twice per second; tags that
-leave their setpoints show `ALARM`.
+Controls:
+
+- `Alt+S` — System menu (About, Exit), `Alt+T` — Trends menu, `F10` — menu,
+  `Alt+X` — exit
+- The "Current values (emulated)" panel refreshes twice per second; tags that
+  leave their setpoints show `ALARM`
+- Two trend windows (T-101, P-101) are open by default; the Trends menu opens
+  the remaining six tags
+- Trend windows can be moved, grown and zoomed; the close button **hides** a
+  window — reopen it from the Trends menu
 
 ## Btrieve replacement
 
@@ -83,11 +106,12 @@ format parser).
 1. [x] TUI skeleton on tvision, Xcode project generated from CMake
 2. [x] Telemetry emulator + live "Current values" panel (no hardware ADC,
        no virtual disk)
-3. [ ] C++20 data models from `manual_b.txt`
-4. [ ] SQLite layer + `.btr` data migration
-5. [ ] Business logic: signal scaling, setpoints/alarms, archiving,
+3. [x] Trend graphs: braille plots in separate windows + Trends menu
+4. [ ] C++20 data models from `manual_b.txt`
+5. [ ] SQLite layer + `.btr` data migration
+6. [ ] Business logic: signal scaling, setpoints/alarms, archiving,
        shift reports (`as_curr.cpp`, `as_tune.cpp`, `asgenrep.cpp`)
-6. [ ] Mimic diagrams: AutoCAD SLD → SVG converter (`asod_bgi.cpp`,
+7. [ ] Mimic diagrams: AutoCAD SLD → SVG converter (`asod_bgi.cpp`,
        `asod_gra.cpp`, `as_graf.cpp`)
 
 ## Deliberately not ported
