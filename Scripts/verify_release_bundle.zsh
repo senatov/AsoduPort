@@ -29,7 +29,7 @@ resources="${app}/Contents/Resources"
 plutil -lint "${plist}" >/dev/null || fail "Info.plist does not lint: ${plist}"
 [[ -x "${launcher}" ]] || fail "missing or non-executable launcher: ${launcher}"
 [[ -x "${binary}" ]] || fail "missing or non-executable binary: ${binary}"
-file "${binary}" | grep -q 'Mach-O' || fail "binary is not a Mach-O executable: ${binary}"
+file "${binary}" | grep 'Mach-O' >/dev/null || fail "binary is not a Mach-O executable: ${binary}"
 
 grep -q 'ASODU_DATA_DIR' "${launcher}" || fail "launcher does not set ASODU_DATA_DIR"
 grep -q 'ASODU_DB' "${launcher}" || fail "launcher does not set ASODU_DB"

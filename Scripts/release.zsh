@@ -208,7 +208,7 @@ fi
 echo "═══════════════════════════════════════════"
 
 command -v rustup >/dev/null 2>&1 || fail "rustup not found. Install Rust via rustup first."
-rustup toolchain list | grep -q "^${RUST_TOOLCHAIN}" || \
+rustup toolchain list | grep "^${RUST_TOOLCHAIN}" >/dev/null || \
     fail "Rust ${RUST_TOOLCHAIN} toolchain is missing. Run: rustup toolchain install ${RUST_TOOLCHAIN}"
 command -v git >/dev/null 2>&1 || fail "git not found."
 [[ -e "${PROJECT_DIR}/.git" ]] || fail "${PROJECT_DIR} is not a git checkout."
@@ -350,7 +350,7 @@ fi
 
 BINARY="${PROJECT_DIR}/target/release/${BINARY_NAME}"
 [[ -x "${BINARY}" ]] || fail "Built binary not found or not executable: ${BINARY}"
-file "${BINARY}" | grep -q 'Mach-O' || fail "Built binary is not a Mach-O executable: ${BINARY}"
+file "${BINARY}" | grep 'Mach-O' >/dev/null || fail "Built binary is not a Mach-O executable: ${BINARY}"
 echo "   Binary: ${BINARY} ($(du -sh "${BINARY}" | cut -f1), arch: $(lipo -archs "${BINARY}" 2>/dev/null || echo unknown))"
 
 # ── Step 4: Stage the .app bundle ────────────────────────────────────────────
@@ -450,8 +450,14 @@ if [[ -n "${SIGN_IDENTITY}" ]]; then
     codesign "${sign_args[@]}" "${APP}"
     codesign --verify --deep --strict --verbose=2 "${APP}"
     if [[ -n "${TEAM_ID}" ]]; then
-        codesign -dvv "${APP}" 2>&1 | grep -q "TeamIdentifier=${TEAM_ID}" || \
+        if ! signature_dump="$(codesign -dvv "${APP}" 2>&1)"; then
+            print -u2 "${signature_dump}"
+            fail "Could not inspect the signed app TeamIdentifier."
+        fi
+        if [[ "${signature_dump}" != *"TeamIdentifier=${TEAM_ID}"* ]]; then
+            print -u2 "${signature_dump}"
             fail "Signed app TeamIdentifier does not match ASODU_TEAM_ID=${TEAM_ID}."
+        fi
         echo "   ✅ Developer ID signature verified (team ${TEAM_ID}, hardened runtime)"
     else
         echo "   ✅ Signature verified"
