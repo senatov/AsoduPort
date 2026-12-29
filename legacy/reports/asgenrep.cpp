@@ -26,7 +26,7 @@ union report_struct
      unsigned char  otdel_n;
      unsigned char  agreg_n;
      int   var_n;
-     float cov;   //Отчетный параметр
+     float cov;   //Report parameter
    }s;
 };
 
@@ -44,8 +44,8 @@ int TAsodu::getshift(unsigned char *smen,unsigned char *tim)
   }
   time(&ltim);
   t = localtime(&ltim);
-  minutes = (t -> tm_hour * 60) + t->tm_min;//определим текущее суточное
-  for(i = 0; i < g1->dat.var.shifts; i++)//время в минутах
+  minutes = (t -> tm_hour * 60) + t->tm_min;//determine the current time of day
+  for(i = 0; i < g1->dat.var.shifts; i++)//in minutes
   {
     a = minutes >= g1->dat.var.s_b_m[i];
     b = minutes < g1->dat.var.s_t_m[i];
@@ -53,7 +53,7 @@ int TAsodu::getshift(unsigned char *smen,unsigned char *tim)
     d = minutes <  g1->dat.var.s_t_m[i];
     e = minutes >= g1->dat.var.s_b_m[i];
     if( ( a&&b) || (c && (d || e )))
-    { //Похоже  началась новая смена это дело надо отметить
+    { //Looks like a new shift has started, this needs to be noted
       sm=i+1;
       if((Curr_Sm != sm) && (Curr_Sm != 0))
       {
@@ -173,10 +173,10 @@ void TAsodu::init_DB(char rej)
     c2->dat.var.c_count = 0;
     c2->dat.var.cn_ar_c = 0;
     c2->dat.var.init_arch = Init_Arch;
-    c2->action(B_UPDATE);//редактирование
+    c2->action(B_UPDATE);//editing
     c2->action(B_GETNEXT);
     st = c2->st;
-  }//st теперь = 9,а rej="i"(0x69)!;
+  }//st is now = 9, and rej="i"(0x69)!;
   g10->action(B_GETLOWEST);
   st = g10->st;
   while(!st)
@@ -219,16 +219,16 @@ void TAsodu::generate_report(void)
   time_t t;
   tm ct;
   int st,result,disk;
-  long sec_savings;//количество секунд хранения информации
+  long sec_savings;//information retention time in seconds
   long tmp;//
-  //чистка БД от старых отчетных переменных
+  //cleaning the DB of old report variables
   t = time(NULL);
-  g1->action(B_GETLOWEST);//там и так единственная запись содержится
+  g1->action(B_GETLOWEST);//it contains a single record anyway
   st = g1->st;
   if(!st)
   {
     sec_savings =(long)g1->dat.var.days * 24L * 60L * 60L;
-    t -= sec_savings;//самый поздний срок хранения информации
+    t -= sec_savings;//the latest information retention deadline
   }//if
   c6->action(B_GETLOWEST);
   while(!c6->st)
@@ -247,9 +247,9 @@ void TAsodu::generate_report(void)
       c6->action(B_DELETE);
     }//if
     c6->action(B_GETNEXT);
-  }// while конец чистки БД от старых отчетных переменных
+  }// while end of cleaning the DB of old report variables
   /*/////////////////////////////
-   написание заголовка в рапорте :
+   writing the header into the report :
   *//////////////////////////////*
 
   g1->action(B_GETLOWEST);
@@ -266,13 +266,13 @@ void TAsodu::generate_report(void)
   "\n\t********************************************");
   fclose(ptr);
   /*//////////////////////////////////////////////////////////
-    формирование ключевых последовательностей для рапорта
-     и передача их для преобразования в строку отчета
+    building key sequences for the report
+     and passing them for conversion into a report line
   ///////////////////////////////////////////////////////////*/
   c6->st = 0;
-  memcpy(c6->key,t0,sizeof(t0));//ключ: год+месяц+день+смена ,остальные нули
-  c6->action( B_GETGRTorEQUAL);//взять с ключом =>
-  if(strncmp(t0, c6->dat.buf, 4)) // если сразу нет по запрошенной дате+смене
+  memcpy(c6->key,t0,sizeof(t0));//key: year+month+day+shift ,the rest are zeros
+  c6->action( B_GETGRTorEQUAL);//get with the key =>
+  if(strncmp(t0, c6->dat.buf, 4)) // if there is nothing right away for the requested date+shift
   {
     c6->st = 9;
   }
@@ -303,7 +303,7 @@ void TAsodu::generate_report(void)
 				   mfInformation | mfOKButton);
       break;
     }
-    default:// если ошибка не 4 не 9 а другая
+    default:// if the error is not 4, not 9, but a different one
     {
 	messageBox(strcpy("\3Ошибка чтения БД при попытке формирования рапорта",itoa(c6->st,NULL,10))
 	   ,mfInformation | mfOKButton);
@@ -313,7 +313,7 @@ void TAsodu::generate_report(void)
   setpath();
 }
 
-int TAsodu::write_report(char* k)//возвр 0-error database
+int TAsodu::write_report(char* k)//ret 0-error database
 {                               //       1-ok
   char key[8];                 //        2 - I/O error in report.txt
   char fl[15];
@@ -329,7 +329,7 @@ int TAsodu::write_report(char* k)//возвр 0-error database
   memcpy( r.b,c6->dat.buf,sizeof(r.b) );
   d04->key[0] = c6->dat.var.otdel_n;
   d04->key[1] = c6->dat.var.agreg_n;
-  d04->action(B_GET_EQ);//аппарат
+  d04->action(B_GET_EQ);//device
   if(d04->st)
   {
     return 0 ;
@@ -350,7 +350,7 @@ int TAsodu::write_report(char* k)//возвр 0-error database
   {
     return 2;
   }
-  // строка рапорта сформирована так:
+  // the report line is formed as follows:
   sprintf(fl, "%.3f", c6->dat.var.cov);
   if (EOF==fprintf(ptr,"\n\t%s %s %s",d04->dat.var.name,d05->dat.var.name,fl))
   {

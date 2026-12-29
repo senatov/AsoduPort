@@ -2,7 +2,7 @@
 #include <string.h>
 #include "as_btr.h"
 #include "mscbfdsk.h"
-//   Kлассы для работы с базами данных
+//   Classes for working with databases
 
 
 Tc2::Tc2(unsigned char *v_drive)//constructor;

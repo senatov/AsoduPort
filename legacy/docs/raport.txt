@@ -1,40 +1,40 @@
 /*
-	       Задача отображения сменных (суточных) рапортов
+	       Display task for shift (daily) reports
 	       ______________________________________________
 
-  ПРЕДПОСЫЛКИ
+  PREREQUISITES
 
-1. в файле С06 фиксируются все отчет-
-ные  параметры  для данной смены.
-2. Номер смены соответствует номеру таймера.
+1. All report parameters for the given
+shift are recorded in file С06.
+2. The shift number corresponds to the timer number.
 
-3. При прохождении через границу суток дополнительно проверяется срок
-хранения данных в файле С06. Они удаляются по истечении максимального числа
-дней хранения (файл G01).
+3. When crossing the day boundary, the data retention period in
+file С06 is additionally checked. The data is deleted after the
+maximum number of retention days has expired (file G01).
 
-4. В задаче настройки имеется соответствующий аппарат для иден-
-тификации набора  отчетных переменных (файл G10) и соотношения их
-с экранными формами (по аналогии с аналоговыми переменными, кото-
-рые могут быть отражены на таблицах текущих значений - файл G06).
+4. The configuration task provides an appropriate mechanism for
+identifying the set of report variables (file G10) and their mapping
+to screen forms (by analogy with analog variables, which can be
+displayed on current value tables - file G06).
 
-    Собственно алгоритм
+    The algorithm itself
     ___________________
-    Выбрав из меню позицию "РАПОРТ",пользователь получает возмож-
-ность выбрать дату и смену (при необходимости; иначе отображаемые
-данные суммируются по всем сменам за данные сутки), после чего он
-имеет возможность идентифицировать требвуемую ему панель и увидеть
-ее на экране (а также послать на печать). При печати используется
-стандартный шаблон:
+    Having selected the "REPORT" item from the menu, the user gets
+the opportunity to select a date and shift (if necessary;
+otherwise the displayed data is summed over all shifts for the
+given day), after which the user can identify the required panel
+and see it on the screen (as well as send it to print). When
+printing, a standard template is used:
 
-		    Р А П О Р Т
+		    R E P O R T
 
-	     за смену _______     <дата>
+	     for shift _______     <date>
 
-    <панель> ____________
-	     ____________   параметры
+    <panel> ____________
+	     ____________   parameters
 	     ____________
 	   .  .  .  .  .
-    <панель> ____________
-	     ____________   параметры
+    <panel> ____________
+	     ____________   parameters
 	     ____________
 	   .  .  .  .  .

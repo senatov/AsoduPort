@@ -1,6 +1,6 @@
-//позволяет БЫСТРО бегать по дереву директорий и БЫСТРО куда и как
-// НАДО копировать файлы не прибегая к помощи DOS - написано на чистом С
-// ради прикола
+//allows to QUICKLY walk the directory tree and QUICKLY copy files
+// where and how NEEDED, without resorting to DOS - written in pure C
+// for fun
 
 #include <stdlib.h>
 #include <sys\stat.h>

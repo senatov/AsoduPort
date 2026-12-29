@@ -39,7 +39,7 @@
 
 
 extern unsigned _stklen = 12000U;
-static unsigned char *virt_drive_name;//глобальное имя виртуального диска
+static unsigned char *virt_drive_name;//global virtual drive name
 
 
 
@@ -183,12 +183,12 @@ void TAsodu :: reservate()
 
 void TAsodu ::handleEvent(TEvent& event)
 {
-  if (graphActive)//если есть некая графическая панель...
+  if (graphActive)//if a graphics panel is active...
   {
     event.getKeyEvent();
-    if  (event.what == evKeyDown)// и если есть некое шевеление на клавире то....
+    if  (event.what == evKeyDown)// and if a key is pressed...
     {
-      graphicsStop();//...вот аменно
+      graphicsStop();//...that's exactly when
     }
   }
   TApplication::handleEvent(event);
@@ -200,12 +200,12 @@ void TAsodu ::handleEvent(TEvent& event)
 
 	    case cmChangeDir:
 		 change_dir();
-		 // обработка результата
+		 // process the result
 		 break;
 
 	    case cmReport:
 		 rep_dlg() ;
-		 // обработка результата
+		 // process the result
 		 break;
 	    case cmInitCurrent:
 		 currentMnu();
@@ -216,19 +216,19 @@ void TAsodu ::handleEvent(TEvent& event)
 		 flCurrents = True;
 		 Current();
 		 break;
-	    case cmInitMnemo://вызов меню мнемосхем
+	    case cmInitMnemo://call mimic diagram menu
 		 if (flGraf)  break;
 		 mnemoMnu();
 		 if (vz == -1) break;
 		 Show_Slides();
 		 break;
-	    case cmInitGrafics://вызов меню графиков
+	    case cmInitGrafics://call graphics menu
 		 if (flSlide)  break;
 		 graficsMnu();
 		 if (vz == -1) break;
 		 Show_Graphics();
 		 break;
-	    case cmTune://меню настройки смен &/&& очередей
+	    case cmTune://shift &/&& queue setup menu
 		tune();
 		break;
 	    default:

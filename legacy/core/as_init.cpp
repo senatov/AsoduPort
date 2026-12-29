@@ -57,7 +57,7 @@ TAsodu::TAsodu ( int argc, unsigned char *argv[] ) :
    TProgInit( &TAsodu ::initStatusLine,&TAsodu ::initMenuBar, &TAsodu ::initDeskTop)
 {
   getpath ();
-  flWait_for_Address = False;//пока не ясно-правилен адрес АЦП или нет мы разрешаем фоновые задачи
+  flWait_for_Address = False;//until it's clear whether the ADC address is correct or not, we allow background tasks
   Gr[0]= Gr[1]= Gr[2]= Gr[3]= NULL;
   graphActive = False ;
   Functions_Number = 7;
@@ -100,7 +100,7 @@ TAsodu::TAsodu ( int argc, unsigned char *argv[] ) :
   checkParamList(argc);
   check_and_move();
   open_data_files();
-  g1->action(B_GETLOWEST);//первоначальная инициализация очередей
+  g1->action(B_GETLOWEST);//initial initialization of queues
   Max_Count[0]=  g1->dat.var.integr ;
   Max_Count[1]=  g1->dat.var.arch ;
   Max_Count[2]=  g1->dat.var.curr ;
@@ -216,7 +216,7 @@ void TAsodu::Get_Schemes(void)
 	memcpy(File_Name[m_slides],g4->dat.var.file_name,8 );
 	File_Name[m_slides][8]='\0';
 	Sld_Code[m_slides] = g4->dat.var.color;
-	Sld_Name[m_slides][20]=g4->dat.var.back_gr;   /* Цвет фона для слайда */
+	Sld_Name[m_slides][20]=g4->dat.var.back_gr;   /* Background color for the slide */
 	g4->action(B_GETNEXT);
 	if(++m_slides>10) break;
   }

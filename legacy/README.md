@@ -1,19 +1,25 @@
-# Legacy — оригинальный код АСОДУ (1995)
+# Legacy — original ASODU code (1995)
 
-Исходники системы АСОДУ: Borland C++ 3.x/4.x, MS-DOS, 1995 год.
+Original sources of the ASODU system: Borland C++ 3.x/4.x, MS-DOS, 1995.
 
-- Текстовые файлы перекодированы из CP866 в UTF-8.
-- Имена файлов приведены к нижнему регистру; локальные `#include "..."`
-  обновлены под новые имена.
-- Файлы разложены по модулям (`core`, `db`, `ui`, `comm`, `reports`, `docs`,
-  `build`, `bin`, `data`), хотя оригинальный проект был плоским: IDE-проект
-  Borland `build/beta.prj` ожидал все файлы в одной директории.
+- Text files transcoded from CP866 to UTF-8.
+- File names lowercased; local `#include "..."` directives updated accordingly.
+- Files grouped by module (`core`, `db`, `ui`, `comm`, `reports`, `docs`,
+  `build`, `bin`, `data`), although the original project was flat: the Borland
+  IDE project `build/beta.prj` expected all files in one directory.
+- Comments and documentation are translated to English (US); string literals
+  are kept exactly as in the original program.
 
-В текущем виде код **не собирается**: требуются Borland C++ и DOS-окружение
-(Turbo Vision, BGI, Btrieve, прерывания DOS). Назначение каталога — справочник
-и основа для поэтапного портирования в `../src`.
+This code does **not** build as-is: it requires Borland C++ and a DOS
+environment (Turbo Vision, BGI, Btrieve, DOS interrupts). It serves as a
+reference and as the basis for the incremental port in `../src`.
 
-Двоичные файлы (`bin/`, `data/`) сохранены без изменений: исполняемые файлы,
-драйвер EGAVGA и шрифт BGI, базы Btrieve, мнемосхемы AutoCAD SLD.
-Оригинал при необходимости запускается в DOSBox Staging из плоской копии
-(см. корневой README).
+Binary files (`bin/`, `data/`) are unchanged: executables, the EGAVGA driver
+and BGI font, Btrieve databases, AutoCAD SLD mimic slides.
+
+Original runtime notes (kept for history): the program required a resident
+Btrieve requester (`btrieve.exe`) and an existing "virtual disk" (>290 KB)
+passed as the first command-line argument, where it created its working
+ databases (C2...C6, D03...). These requirements are intentionally **not**
+ported to the native version: the native port uses a software telemetry
+emulator and SQLite instead.

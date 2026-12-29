@@ -1,12 +1,12 @@
 /*
-  К программе необходим компилятор Вorland С++& Tasm версий 3.1 или выше
-  также Turbo Vision 1.0 или выше -  модел Large , оптимизация по скорости
-  с выключенной jump optimization. Для отладки под TD286 используйте
-  QEMM что даст вам под дебаггером, при трассировке программы около 220к
-  свободной оперативной памяти.
+  Borland C++ & Tasm compiler version 3.1 or higher is required for this program,
+  also Turbo Vision 1.0 or higher - Large model, optimize for speed
+  with jump optimization turned off. For debugging under TD286 use
+  QEMM which gives you about 220K of free conventional memory
+  under the debugger when tracing the program.
 
-  Сенатов Яков Владимирович для УСНТ, Москва (с) 1993-1995
-  все права сохраняются за УСНТ(tm)
+  Senatov Yakov Vladimirovich for USNT, Moscow (c) 1993-1995
+  all rights reserved by USNT(tm)
 */
 #ifndef BETA_H
   #define BETA_H
@@ -40,7 +40,7 @@
 #include "gadgets.h"
 
 
-extern unsigned char *virt_drive_name;//глобальное имя виртуального диска
+extern unsigned char *virt_drive_name;//global virtual drive name
 
 // ASODU COMMANS
 //********************************
@@ -130,18 +130,18 @@ struct Pass
 class TGrafic;
 class TAsodu;
 
-//   lc,lr,rc,rr - гpаницы области вычеpчивания в пикселях
-//    x_i, y_i,x_t, y_t  - гpаницы области вычеpчивания в mm экрана
-//   ct  - количество точек
-//   title  - имя графика выводим сигнал
-//   psy   - позиция по y в пикселях
-//   smin,smax  -  минимум и максим сигнала
-//   y     - позиция по у в мм
+//   lc,lr,rc,rr - boundaries of the drawing area in pixels
+//    x_i, y_i,x_t, y_t  - boundaries of the drawing area in screen mm
+//   ct  - number of points
+//   title  - graph name, output signal
+//   psy   - y position in pixels
+//   smin,smax  -  signal minimum and maximum
+//   y     - y position in mm
 
-typedef struct//структура сигнала
+typedef struct//signal structure
 {
-  float s;//текущее значение ;
-  time_t t;//текущее время в секундах
+  float s;//current value ;
+  time_t t;//current time in seconds
 }p;
 
 class TGrafic:public TView
@@ -167,11 +167,11 @@ protected:
   int posy,posx,oldx,oldy;
   float msx,msy;
   int ct,base_ct;
-  int curr;//текущая точка
-  uchar buff[80]; // буфер
+  int curr;//current point
+  uchar buff[80]; // buffer
 public:
  //methods
-   inline void refresh_curr(void);// освежение панелей текущих значений
+   inline void refresh_curr(void);// refresh current values panels
    virtual void handleEvent(TEvent& event);
    inline void emulate(long arg);
    void set_array(void);
@@ -200,7 +200,7 @@ public:
     void Current(void);
     class TColoredText *curr_table[22];
 public: // members-variables
-  Boolean graphActive,flSlide,flGraf,flCurrents,flWait_for_Address ;//глобальные флаги
+  Boolean graphActive,flSlide,flGraf,flCurrents,flWait_for_Address ;//global flags
   float Y;
   p point[4];
   int e_y,s_x,Curr_X,Curr_Y;
@@ -237,7 +237,7 @@ public: // members-variables
   int Active_Slide, Active_Panel , Active_Graph ;
   int Active_Diagrams;
   int Functions_Number;
-  int  Acp_Base_Address;//базовый адрес на котором сидит АЦП(для демо режима 0x0000)
+  int  Acp_Base_Address;//base address of the ADC (0x0000 for demo mode)
   Panel pnl[22];
   Slide_Diag s_d[10];
   Pass Pass_Rec;
@@ -251,52 +251,52 @@ public: // members-variables
   uchar P_Name[16];
   uchar File_Name[11][9];
   uchar Sld_Code[11];
-  uchar Sld_Name[11][21];//массив имен слайд файлов
+  uchar Sld_Name[11][21];//array of slide file names
   class TMenuB* MainMnu;//main menu
-  class Tc2* c2; // об[екты БД btrieve    см as_btr.h as_btr.cpp
-  class Tc3* c3; // об[екты БД btrieve
-  class Tc4* c4; // об[екты БД btrieve
-  class Tc5* c5; // об[екты БД btrieve
-  class Tc6* c6; // об[екты БД btrieve
-  class Td03* d03; // об[екты БД btrieve
-  class Td04* d04; // об[екты БД btrieve
-  class Td05* d05; // об[екты БД btrieve
-  class Td06* d06; // об[екты БД btrieve
-  class Td07* d07; // об[екты БД btrieve
-  class Tg1*  g1 ; // об[екты БД btrieve
-  class Tg4*  g4;  // об[екты БД btrieve
-  class Tg6*  g6;  // об[екты БД btrieve
-  class Tg7*  g7;  // об[екты БД btrieve
-  class Tg8*  g8;  // об[екты БД btrieve
-  class Tg10* g10; // об[екты БД btrieve
-  class Tg11* g11; // об[екты БД btrieve
+  class Tc2* c2; // btrieve DB objects    see as_btr.h as_btr.cpp
+  class Tc3* c3; // btrieve DB objects
+  class Tc4* c4; // btrieve DB objects
+  class Tc5* c5; // btrieve DB objects
+  class Tc6* c6; // btrieve DB objects
+  class Td03* d03; // btrieve DB objects
+  class Td04* d04; // btrieve DB objects
+  class Td05* d05; // btrieve DB objects
+  class Td06* d06; // btrieve DB objects
+  class Td07* d07; // btrieve DB objects
+  class Tg1*  g1 ; // btrieve DB objects
+  class Tg4*  g4;  // btrieve DB objects
+  class Tg6*  g6;  // btrieve DB objects
+  class Tg7*  g7;  // btrieve DB objects
+  class Tg8*  g8;  // btrieve DB objects
+  class Tg10* g10; // btrieve DB objects
+  class Tg11* g11; // btrieve DB objects
   class TMenuBox *Mnemo_Menu;
-  class THeapView  *heap;//показ свободной оперативной памяти
-  class TClockView *clock;// показ текущего времени
+  class THeapView  *heap;//display of free conventional memory
+  class TClockView *clock;// display of current time
   class TDialog* AddrDialog;
   class TGrafic *Gr[4];//array of objects for trends drawing
   TCommandSet command;
   struct report ar;//internal structure for reports creations
-  char t0[8],dt[8];/* для рeпорта 1) начало t0 2)конец dt*/
+  char t0[8],dt[8];/* for report 1) start t0 2) end dt*/
   char home_path[145];
 public://member-methods
-  TAsodu ( int argc, unsigned char *argv[] );// основной конструктор программы
-  ~TAsodu();// деструктор
-  virtual void idle();//основной цикл программы
+  TAsodu ( int argc, unsigned char *argv[] );// main program constructor
+  ~TAsodu();// destructor
+  virtual void idle();//main program loop
   static TStatusLine *initStatusLine( TRect r );
   static TMenuBar    *initMenuBar( TRect r );
   static TDeskTop    *initDeskTop( TRect r );
-  TMenuBox *mainmnu(void);// главное меню
+  TMenuBox *mainmnu(void);// main menu
   void navigate(void);
-  void  graficsMnu(void);//выбор трендов
+  void  graficsMnu(void);//trend selection
   void  Modify_Graph(void);//
-  void  Show_Graphics(void);//показ трендов
-  void  reservate(void);//перенос бд обратно с вирт диска
-  void  check_and_move(void);//перенос бд на вирт диск
-  void  open_data_files(void);//открытие и инициализация об[ектов баз данных
+  void  Show_Graphics(void);//show trends
+  void  reservate(void);//copy DB back from virtual disk
+  void  check_and_move(void);//copy DB to virtual disk
+  void  open_data_files(void);//opening and initialization of DB objects
   void  handleEvent(TEvent& event);
   void  init_DB(char rej);
-  void  tune(void);//настройка очередей заданий
+  void  tune(void);//task queue setup
   void  Poll(void);
   void  Init_Comm(void);
   int   Form_Current_Value(int Tries,int Shift);
@@ -306,19 +306,19 @@ public://member-methods
   float Obtain_Signal(int ,int ,int ,int );
   int   Archivate_Current_Variable(void);
   int   Archivate_Report(void);
-  void  tune_ACP(void);//настройка очередей
+  void  tune_ACP(void);//queue setup
   void  Modify_Panel(void);
-  // графические рутины
+  // graphics routines
   void TAsodu::Draw_Block(int,int,int,int,int,int);
   void Init_Diagrams(void);
   void Get_Current_Diagrams(void);
   void Get_Schemes(void);
-  void Modify_Slide(void);//модификация показаний на мнемосхемах
-  void Show_Slides(void);// показ мнемосхем
-  void graphicsStop(void);// выкл гр режима возврат в норм состояние применяется только во взаимодействии с другими функ
-  void graphicsStart(void);//инициализация гр режима и соотв флагов
+  void Modify_Slide(void);//modification of readings on mimic diagrams
+  void Show_Slides(void);// show mimic diagrams
+  void graphicsStop(void);// turn off graphics mode, return to normal state, used only when interacting with other func
+  void graphicsStart(void);//initialization of graphics mode and corresponding flags
   inline void Line(int ,int,int ,int ,int);
-  int   slide(unsigned char *);//рисует из *.sld
+  int   slide(unsigned char *);//draws from *.sld
   void  Draw_Line(void);
   void  Fill_Region(void);
   inline int Fill_Quatre(int x[],int y[],int c);
@@ -326,14 +326,14 @@ public://member-methods
   void Put_G_Str(unsigned char *,int, int,int,int,int);
   void Draw_Base(int);
   void Draw_Scale(int);
-  //конец гр рутин;
-  void mnemoMnu(void);// выбор мнемосхем для показа
-  void currentMnu(void);// выбор панелей текущих для показа
-  void rep_dlg(void);// диалог для задания временного промежутка генерации рапорта
-  //относится к рапорту;
-  void generate_report(void);//непоср генерит рапорт пред почистив БД от "старых" записей
+  //end of graphics routines;
+  void mnemoMnu(void);// select mimic diagrams for display
+  void currentMnu(void);// select current panels for display
+  void rep_dlg(void);// dialog for setting the time interval of report generation
+  //relates to report;
+  void generate_report(void);//directly generates report after cleaning DB of "old" records
   void change_dir();
-  int  write_report(char* );//по данному ключу к генерит строку отчета и добавляет оную в report.txt
+  int  write_report(char* );//by given key generates report string and adds it to report.txt
   void TAsodu::setpath(void);
   void TAsodu::getpath(void);
 };

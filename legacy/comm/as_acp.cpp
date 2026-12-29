@@ -50,11 +50,11 @@
 
 extern "C" int  Rd_Acp_One_Count(int,int);
 extern "C" void Send_Cr(int,int);
-extern "C"  int I_Port(int);//Кстати,процедуры эти работают грязно
-						 // напрочь вышибает мышь
-						 // либо,если мышь не выбита,заставляют						 // ее плясать по экрану в такт idle() -дурдом воще!!!
+extern "C"  int I_Port(int);//Incidentally, these routines work in a dirty way
+						 // completely knock out the mouse
+						 // or, if the mouse is not knocked out, they make						 // it dance across the screen in time with idle() - total madhouse!!!
 
-static float Max_Scale=10.24;// Максимум шкалы
+static float Max_Scale=10.24;// Scale maximum
 static Boolean flUpdate = False;
 
 inline void TAsodu::Draw_Block(int l0,int c0,int l1,int c1,int Color,int Style)
@@ -226,18 +226,18 @@ int TAsodu::Form_Current_Value(int Tries,int Shift)
   Arch=(int)(Pass_Rec.Sign & 0x04);
 
   if(!i1) return 0;
-  C_Count = c2->dat.var.c_count; //Текущий счетчик
+  C_Count = c2->dat.var.c_count; //Current counter
   if(C_Count<Pass_Rec.Count_Mx) C_Count++;
   else
   {
     Y=Obtain_Signal(Comm,Chan,Tries,Shift); //
     if (flWait_for_Address == True) return 0;
-    C_Count=0;//Получить среднее
+    C_Count=0;//Obtain the average
     if(Y<0.) return -1;
     c2->dat.var.cov = Y;
     time(&c_time);
     c2->dat.var.c_t = c_time;
-    c2->dat.var.chear_acp = Shear_Acp; /* Показание для диаграммы */
+    c2->dat.var.chear_acp = Shear_Acp; /* Reading for the diagram */
 
     if(flCurrents)
     for(st=0; st < i_p; st++)
@@ -298,13 +298,13 @@ void TAsodu :: Integrate(void)
 	else
 	{
 	  Count=0;
-	  if((A != 0) || (I != 0))    /* Усреднение/Интегрирование ? */
+	  if((A != 0) || (I != 0))    /* Averaging/Integration ? */
 	  {
-	    memcpy(c2->key,g10->dat.buf+4,4);//ключу присваиваем cov
+	    memcpy(c2->key,g10->dat.buf+4,4);//assign cov to the key
 	    c2->action(B_GET_EQ);
 	    if(!c2->st)
 	    {
-	      tm = c4->dat.var.c_t; /*Время последнего интегрирования*/
+	      tm = c4->dat.var.c_t; /*Time of last integration*/
 	      if( tm <= 0L )
 	      {
 	       tm=i_time;
@@ -327,10 +327,10 @@ void TAsodu :: Integrate(void)
 		}
 		c4->dat.var.c_t = ltime;
 		c4->dat.var.cov = Cov;
-	      }// Есть текущее(tm>0),отличное от последнего
-	    }// Найдена базовая переменная в C2.BTR
-	  }// Есть усреднение или интегрирование
-	} // Счетчик достиг Count_Mx
+	      }// There is a current time (tm>0), different from the last one
+	    }// Base variable found in C2.BTR
+	  }// There is averaging or integration
+	} // Counter has reached Count_Mx
 	if(Arch!=0)
 	{
 	  Count_Archive=Archivate_Report();
@@ -339,8 +339,8 @@ void TAsodu :: Integrate(void)
 	c4->dat.var.cn_ar_c = Count_Archive;
 	c4->action(B_UPDATE);
 	st = c4->st;
-      }     /* Найден в C4.BTR */
-    }     /* Подключен       */
+      }     /* Found in C4.BTR */
+    }     /* Connected       */
     g10->action(B_GETNEXT);
     st = g10->st;
   }
@@ -387,7 +387,7 @@ void TAsodu::tune_ACP(void)
   addr[1] = 0x320;
   addr[2] = 0x340;
   addr[3] = 0x380;
-  addr[4] = 0x000;//demo rejim;
+  addr[4] = 0x000;//demo mode;
   TRadioButtons *DEMObutton;
   TColoredText  *Title;
   TView *control;
@@ -496,11 +496,11 @@ float TAsodu::Obtain_Signal(int Comm,int Chan,int Tries,int Shift)
 	  putEvent(event);
 	  return 0.;
 	}
-	Y=((float)I_Result)/100.;  // Y[i+1] на очередном шаге
+	Y=((float)I_Result)/100.;  // Y[i+1] at the current step
 	if(Attempts>0) Y=Pass_Rec.k_ftr*Y+(1.-Pass_Rec.k_ftr)*F_Result;
-	F_Result=Y;                // Y[i] для следующего шага
+	F_Result=Y;                // Y[i] for the next step
   }
-   //   Временное ограничение для испытаний смещенной кодовой шкалы
+   //   Temporary limitation for testing the shifted code scale
   if(F_Result<Pass_Rec.lbk) F_Result=Shear_Acp=Pass_Rec.lbk;
   Shear_Acp=Y;
   if(Pass_Rec.hbk!=0.)
@@ -523,11 +523,11 @@ int TAsodu::Archivate_Current_Variable(void)
 {
   int Count_Archive, Archive_Position, st;
   long c_t;
-  c_t = c2->dat.var.c_t; // присваивается текущее время
-  Count_Archive = c2->dat.var.cn_ar_c;//присв.тек счетчик архивиров
+  c_t = c2->dat.var.c_t; // current time is assigned
+  Count_Archive = c2->dat.var.cn_ar_c;//assign current archiving counter
   if( c_t <= (long)0)
   {
-    return Count_Archive; /* Нет текущих точек !*/
+    return Count_Archive; /* No current points !*/
   }
   if(Count_Archive++<Pass_Rec.Archive_Max)
   {
@@ -554,7 +554,7 @@ int TAsodu::Archivate_Current_Variable(void)
       if(!memcmp(c5->dat.buf,Kod[st],4))
       {
 	flUpdate = True;
-	point[st].s = c5->dat.var.cov;//присв текущиx значениi анал параметра
+	point[st].s = c5->dat.var.cov;//assign current value of analog parameter
 	point[st].t = c5->dat.var.c_time;
       } //if
     } ///for
@@ -568,7 +568,7 @@ void TAsodu::Modify_Graph(void)
   int  i;
   for(i = 0; i < all_graphs; i++)
   {
-    Gr[i]->update(point[i]);//присв текущего значения анал параметра
+    Gr[i]->update(point[i]);//assign current value of analog parameter
   }
 }
 
@@ -587,7 +587,7 @@ void TAsodu::Modify_Slide(void)
 		{
 		   y=s_d[i].y2-s_d[i].y_num;
 		   setcolor(0);
-		 //стирание диаграммы,стрелки,цыфири;
+		 //erasing the diagram, arrow, digits;
 		   Draw_Block(y-6,s_d[i].x_num,y+6,s_d[i].x_num+34,0,1);
 		}
 		Pre_Y=(int)((s_d[i].Pre_Meaning/Max_Scale)*(s_d[i].y2-s_d[i].y0));
@@ -595,7 +595,7 @@ void TAsodu::Modify_Slide(void)
 		d_y=Delta_Y-Pre_Y;
 		if( (s_d[i].R_Meaning<100000.) &&  (s_d[i].R_Meaning>=0.)  )
 		{
-		  //рисованье диаграммы,стрелки,цыфири;
+		  //drawing the diagram, arrow, digits;
 		   Draw_Scale(i);
 		   s_d[i].y_num=Delta_Y;
 		   y=s_d[i].y2-s_d[i].y_num;
@@ -635,7 +635,7 @@ void TAsodu::Poll()
 	Curr_Count[i] ++;
 	if( Curr_Count[i] == Max_Count[i] )
 	{
-	  Curr_Count[i] = 0;//ежели очередь дошла - обнуляем ее!
+	  Curr_Count[i] = 0;//when the turn comes - reset it!
 	  switch(i)
 	  {
 	    case 0: if (flWait_for_Address) break ;

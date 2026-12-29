@@ -1,4 +1,4 @@
-//текущие!!
+//current values!!
 #define Uses_TEventQueue
 #define Uses_TEvent
 #define Uses_TProgram
@@ -91,14 +91,14 @@ void TAsodu::Current(void)
 	if(st==0)
 	{
 	  g6->st = 4;
-	  memcpy(swap_g6,g6->dat.buf,sizeof(g6->dat.buf));//сохраняем буфер
+	  memcpy(swap_g6,g6->dat.buf,sizeof(g6->dat.buf));//save buffer
 	  g6->action(B_GET_POS);
 	  st =  g6->st;
 	  memcpy((char*)&rec_par[i_p],g6->dat.buf,4);
-	  memcpy(g6->dat.buf,swap_g6,sizeof(g6->dat.buf));//восст. буфер
+	  memcpy(g6->dat.buf,swap_g6,sizeof(g6->dat.buf));//restore buffer
 	  memcpy(pnl[i_p].Depart,d03->dat.buf+1,10);
 	  memcpy(pnl[i_p].Block,d04->dat.buf+2,15);
-	  memcpy(pnl[i_p].Key,g6->dat.buf+2,4);//Kоды: цех|блок|параметр
+	  memcpy(pnl[i_p].Key,g6->dat.buf+2,4);//Codes: shop|block|parameter
 
 	  if(g6->dat.var.all_nums== 'a')
 	  {

@@ -81,13 +81,13 @@ void TAsodu::Put_V_Str(unsigned char *ptr,int x,int y,int xs,int ys,int color)
 
 
 
-void TAsodu::graficsMnu(void)//меню выбора графиков
+void TAsodu::graficsMnu(void)// graph selection menu
 {
   int id = 0;
   TStringCollection *txt = new TStringCollection( 6 , 1 );
   d07 -> action(B_GETLOWEST);
   while (!d07 -> st)
-  {                 ////// инициализация динамическаго списка//////
+  {                 ////// dynamic list initialization //////
     if (d07->dat.var.p_kod[1] == 0x003)
     {
       txt -> atInsert(id,newStr( d07->dat.var.p_name) );
@@ -129,14 +129,14 @@ void TAsodu::graficsMnu(void)//меню выбора графиков
 
 
 
-void TAsodu::Show_Graphics(void) // выбор сделан гл переменнvz
-{                               //  теперь осталось нарисовать выбранное
+void TAsodu::Show_Graphics(void) // selection made via global var vz
+{                               //  now all that remains is to draw the selected one
   int st, poi, Archive_Position, j, ig ;
   uchar title[4][80];
   float s_yg;
   long c_time;
   flGraf = True;
-  vz++;// индекс в базе на 1  больше!
+  vz++;// index in the database is 1 greater!
   d07->key[0] = (char)vz;
   d07->key[1] = (char)3;
   d07->action(B_GET_EQ);
@@ -146,7 +146,7 @@ void TAsodu::Show_Graphics(void) // выбор сделан гл перемен�
   st = d07->st;
   memcpy(g6->key,P_Kod,2);
   all_graphs=0;
-  g6->action(B_GET_EQ);//получим:koд панели,код цеха,код агрегата,код переменной,кол знаков всего,кол знаков после запятой
+  g6->action(B_GET_EQ);//get: panel code, shop code, unit code, variable code, total digit count, digits after decimal point
   st = g6->st;
   while(  (!st) && (!memcmp(g6->key,P_Kod,2)) && (all_graphs<4) )
   {
@@ -161,7 +161,7 @@ void TAsodu::Show_Graphics(void) // выбор сделан гл перемен�
     if(st!=0) return;
     memcpy((unsigned char *)&Pass_Rec,g8->dat.buf+4,sizeof(Pass_Rec));
     y_min[all_graphs]=Pass_Rec.lbe;
-    y_max[all_graphs]=Pass_Rec.hbe;//  Min&Max по оси 'Y'
+    y_max[all_graphs]=Pass_Rec.hbe;//  Min&Max along the 'Y' axis
     All_Points[all_graphs]=
     (Pass_Rec.Archive_Depth<241)?Pass_Rec.Archive_Depth:240;
     Archive_Position = c2->dat.var.init_arch;
@@ -183,7 +183,7 @@ void TAsodu::Show_Graphics(void) // выбор сделан гл перемен�
 	st = d05->st;
 
 	if(!st)
-	{//ПОЛЕЗ В СЛОВАРИ,ГНИДА  за разныим названиями панелей & агрегатов
+	{//OFF TO THE DICTIONARIES, YOU BASTARD, for the various panel & unit names
 	  memcpy(Deps_Names[all_graphs],d03->dat.var.name,10);
 	  memcpy(Aggr_Names[all_graphs],d04->dat.var.name,15);
 	  memcpy(Var_Names[all_graphs],d05->dat.var.name,20);
@@ -205,9 +205,9 @@ void TAsodu::Show_Graphics(void) // выбор сделан гл перемен�
     {
       memcpy(c5->key,c2->dat.buf,4);
       memcpy(c5->key+4,(unsigned char *)&st,2);
-      c5->action(B_GET_EQ);                          //  начинаем набирать
+      c5->action(B_GET_EQ);                          //  starting to collect data
       st = c5 ->st;
-      while(!st &&(!memcmp(c5->key,Kod[all_graphs],4)) //данные для построения графика
+      while(!st &&(!memcmp(c5->key,Kod[all_graphs],4)) //data for plotting the graph
 	       &&(P[ all_graphs ] < All_Points[ all_graphs ]))
       {
 	y_g[all_graphs][P[all_graphs]]  = c5->dat.var.cov;
@@ -254,7 +254,7 @@ void TAsodu::Show_Graphics(void) // выбор сделан гл перемен�
     st = g6->st;
     ++all_graphs;
    }
-  //_ _____ ____ ___ _ Собственно рисование графиков__ ___ _____ ______
+  //_ _____ ____ ___ _ Actual drawing of the graphs__ ___ _____ ______
   all_graphs=(all_graphs>4)?4:all_graphs;
   graphicsStart();   // restoring palette from drawing slide where palette was changed (SEE!)
   for(ig=0; ig<all_graphs; ig++)
@@ -435,7 +435,7 @@ void TAsodu::mnemoMnu(void)
   TStringCollection *txt = new TStringCollection( 20 , 1 );
   g4->action(B_GETLOWEST);
   while (!g4->st)
-  {/// инициализация динамическаго списка
+  {/// dynamic list initialization
 	txt->atInsert(id,newStr( g4->dat.var.sld_name) );
 	g4->action(B_GETNEXT);
 	id++;
@@ -482,7 +482,7 @@ void TAsodu::currentMnu(void)
   TStringCollection *txt = new TStringCollection( 6 , 1 );
   d07 -> action(B_GETLOWEST);
   while (!d07 -> st)
-  {                 ////// инициализация динамическаго списка//////
+  {                 ////// dynamic list initialization //////
     if (d07->dat.var.p_kod[0] == 0)
     {
       txt -> atInsert(id,newStr( d07->dat.var.p_name) );

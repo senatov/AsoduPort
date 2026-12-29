@@ -45,7 +45,7 @@
 #include "btr.def"
 #include "as_btr.h"
 
-// переменные диалога
+// dialog variables
 
 struct tm *t,t0;
 time_t ltime;
@@ -103,7 +103,7 @@ void TAsodu::rep_dlg(void)
   control->options |= ofCenterX;
 
   dlg->selectNext(False);
-  // присвоение диалогу
+  // assignment to the dialog
   c6->action(B_GET_LAST);
   if(!c6->st)
   {
@@ -123,13 +123,13 @@ void TAsodu::rep_dlg(void)
       return;
     }
     dlg->getData(&ar);
-    // присвоение от диалога
+    // assignment from the dialog
     t0[0] = ar.year_b_v;
     t0[1] = ar.mon_b_v;
     t0[2] = ar.day_b_v;
     t0[3] = ar.shift_b_v;
     t0[4] = t0[5] = t0[6] = t0[7] = 0;
-    generate_report();//рeпорт только по одной смене
+    generate_report();//report for one shift only
     destroy( dlg );
     setpath();
     return;

@@ -5,8 +5,8 @@
    #pragma option -po-
   #endif
 #include"mscbfdsk.h"
-//c2.btr-текущие значения наблюдаемых аналоговых параметров
-//( аналог  в ТЗ есть VS01c02 - частично)
+//c2.btr-current values of monitored analog parameters
+//( counterpart in the spec: VS01c02 - partial)
 class  Tc2
 {
 public:
@@ -23,14 +23,14 @@ public:
 	  unsigned char  otdel_n;
 	  unsigned char  agreg_n;
 	  unsigned int   otchet_var_n;
-	  float cov;  //Текущее значение
-	  long  c_t ; //текущее время в секундах
-	  unsigned char  flags; // Koнтрольный байт
-	  int   c_count; //текущий счетчик обработки
-	  int   cn_ar_c; //текущий счетчик архивирования
-	  int   init_arch; //текущий счетчик обработки
-	  unsigned char  c_pos;     //  текущая   позиция в арх файле
-	  float chear_acp; // Показания для диаграмммы
+	  float cov;  //Current value
+	  long  c_t ; //current time in seconds
+	  unsigned char  flags; // Check byte
+	  int   c_count; //current processing counter
+	  int   cn_ar_c; //current archiving counter
+	  int   init_arch; //current processing counter
+	  unsigned char  c_pos;     //  current   position in arch file
+	  float chear_acp; // Readings for the diagram
 	}var;
   } dat;
 
@@ -44,7 +44,7 @@ public:
 };
 
 //______________________________________________________________________
-// с3.btr-дискретныя
+// c3.btr-discrete variables
 class       Tc3
 {
 public:
@@ -61,8 +61,8 @@ public:
 	  unsigned char  otdel_n;
 	  unsigned char  agreg_n;
 	  unsigned int   otchet_var_n;
-	  unsigned char  c_cur;//Текущее значение
-	  long  c_time; //текущее время в секундах
+	  unsigned char  c_cur;//Current value
+	  long  c_time; //current time in seconds
 	} var;
   } dat;
 public:
@@ -81,7 +81,7 @@ public:
 
 
 //_____________________________________________________________________
-//с4.btr-вспомогательный   - отчетные переменные ;
+//c4.btr-auxiliary   - report variables ;
 class    Tc4
 {
 public:
@@ -95,16 +95,16 @@ public:
 	unsigned char buf[23];
 	struct
 	{
-	  unsigned char  otdel_n;  // koд агрег линии отделения
-	  unsigned char  agreg_n;  //код агр апп блока
+	  unsigned char  otdel_n;  // code of shop unit line
+	  unsigned char  agreg_n;  //code of unit device of block
 	  unsigned int   otchet_var_n;
-	  float cov;     // текущее ея значение
-	  long  c_t ;     //текущ  время в сек
-	  unsigned char  flags;    //Контрольный байт
-	  int   c_count;  //Текушмй счетчик обработки
-	  int   cn_ar_c;  // Текушмй счетчик  архивирования
-	  long  average_n; //Кол-во усредняемых значений
-	  int   c_pos;     //Teкущая поз  в арх  файле
+	  float cov;     // its current value
+	  long  c_t ;     //current time in sec
+	  unsigned char  flags;    //Check byte
+	  int   c_count;  //Current processing counter
+	  int   cn_ar_c;  // Current archiving counter
+	  long  average_n; //Number of averaged values
+	  int   c_pos;     //Current pos  in arch  file
 	}var;
   } dat;
 public:
@@ -120,10 +120,10 @@ public:
 
 
 //_____________________________________________________________________
-// с5.btr-архив текущих значений аналоговых параметров
-//	      (хранятся истории изменения значений с момента начала
-//       наблюдения, но не более количества точек, указанных для каждого
-//	       из архивируемых параметров при настройке)
+// c5.btr-archive of current values of analog parameters
+//	      (histories of value changes since the start of
+//       monitoring are stored, but no more than the number of points specified for each
+//	       of the archived parameters during setup)
 
 class    Tc5
 {
@@ -138,13 +138,13 @@ public:
 	unsigned char buf[15];
 	struct
 	{
-	  unsigned char  otdel_n; //  кoд агрег линии отделения
-	  unsigned char  agreg_n;  // код агр апп блока
+	  unsigned char  otdel_n; //  code of shop unit line
+	  unsigned char  agreg_n;  // code of unit device of block
 	  unsigned int   otchet_var_n;
-	  float cov ;    //    текущее ея значение
-	  long  c_time;   //  текущ время в сек
-	  unsigned char  flags;  //  Контрольный байт
-	  int   c_pos;  //    Teкущая поз в арх файле
+	  float cov ;    //    its current value
+	  long  c_time;   //  current time in sec
+	  unsigned char  flags;  //  Check byte
+	  int   c_pos;  //    Current pos in arch file
 	}var;
   } dat;
 
@@ -162,10 +162,10 @@ public:
 
 
 //____________________________________________________________________
-//с6.btr-значения отчетных параметров (ТЗ не соотв)
-//       (фиксируются для каждой закончившейся смены и хранятся не более
-//	указанного при настройке количества дней)
-//	Отчетным параметром является,например, расход чего-либо за смену.
+//c6.btr-values of report parameters (does not match spec)
+//       (recorded for each completed shift and stored no more than
+//	the number of days specified during setup)
+//	A report parameter is, for example, the consumption of something per shift.
 
 class    Tc6
 {
@@ -187,7 +187,7 @@ public:
 	  unsigned char  otdel_n;
 	  unsigned char  agreg_n;
 	  int   var_n;
-	  float cov;   //Отчетный параметр
+	  float cov;   //Report parameter
 	}var;
   } dat;
 public:
@@ -205,7 +205,7 @@ public:
 //____________________________________________________________________
 
 
-//D03.btr   словарь цехов, линий ;
+//D03.btr   dictionary of shops, lines ;
 class    Td03
 {
 public:
@@ -238,7 +238,7 @@ public:
 //____________________________________________________________________
 
 
-//D04.btr   словарь агрегатов       ,  аппаратов ;
+//D04.btr   dictionary of units       ,  devices ;
 class    Td04
 {
 public:
@@ -271,7 +271,7 @@ public:
 
 //____________________________________________________________________
 
-//D05.btr   словарь аналоговых переменных
+//D05.btr   dictionary of analog variables
 class    Td05
 {
 public:
@@ -303,7 +303,7 @@ public:
 
 
 //____________________________________________________________________
-//D06.btr   словарь discret    переменных
+//D06.btr   dictionary of discrete variables
 class    Td06
 {
 public:
@@ -336,7 +336,7 @@ public:
 
 //____________________________________________________________________
 
-//D07.btr  Lсловарь панелей    переменных
+//D07.btr  Ldictionary of variable panels
 class    Td07
 {
 public:
@@ -367,9 +367,9 @@ public:
 
 //____________________________________________________________________
 
-//g1.btr-настроечный файл(часы начала/окончания смен, частоты выпол-
-//      нения различных действий программы по обработке и отображению
-//      информации)
+//g1.btr-configuration file(shift start/end hours, frequencies of perfor-
+//      ming various program actions for processing and displaying
+//      information)
 
 class    Tg1
 {
@@ -392,14 +392,14 @@ public:
       int  m_b[5];
       int  h_t[5];
       int  m_t[5];//minute_termiinate
-      int  integr;//Интегрированиe/усреднениe;
-      int  arch  ;//Архивированиe
-      int  curr  ;//Отображениe текущих значений
-      int  mnemo ;//Отображения мнемосхем
-      int  graf  ; //Отображения графиков
-      int  a_r_copy;//Создания резервной копии БД;
-      int  navigate;// опрос АЦП
-      int  report_drive_n;//#дисковода для рапорта
+      int  integr;//Integration/averaging;
+      int  arch  ;//Archiving
+      int  curr  ;//Display of current values
+      int  mnemo ;//Display of mimic diagrams
+      int  graf  ; //Display of graphs
+      int  a_r_copy;//Creation of DB backup copy;
+      int  navigate;// ADC polling
+      int  report_drive_n;//# of drive for report
       char flSave[6];
       int  RESERVED[6];
     }var;
@@ -414,8 +414,8 @@ public:
 };
 
 //____________________________________________________________________
-//G4_BTR(аналогов в ТЗ нет)
-//       g4.btr-список имеющихся мнемосхем
+//G4_BTR(no counterparts in the spec)
+//       g4.btr-list of available mimic diagrams
 
 class    Tg4
 {
@@ -451,9 +451,9 @@ public:
 
 //____________________________________________________________________
 
-//G6_BTR ( аналог в ТЗ - VS01G06 (но там длина 9 bytes, а здесь 8)
-//g6.btr-состав панелей текущих значений аналоговых параметров
-//(какие параметры отображаются на каждой из определенных	панелей)
+//G6_BTR ( counterpart in the spec - VS01G06 (but there the length is 9 bytes, and here 8)
+//g6.btr-contents of current value panels of analog parameters
+//(which parameters are displayed on each of the defined	panels)
 
 class    Tg6
 {
@@ -468,12 +468,12 @@ public:
 	unsigned char buf[8];
 	struct
 	{
-	  unsigned int   panel_cod;//  кoд панели <=127 текущая >127 тренд
-	  unsigned char  otdel_n;  //  кoд агрег линии отделения
-	  unsigned char  agreg_n;  //  код агр апп блока
-	  unsigned int   chan;     //  код  переменной
-	  unsigned char  all_nums; //  всего знаков
-	  unsigned char  dec_nums; //  после запятой
+	  unsigned int   panel_cod;//  panel code <=127 current >127 trend
+	  unsigned char  otdel_n;  //  code of shop unit line
+	  unsigned char  agreg_n;  //  code of unit device of block
+	  unsigned int   chan;     //  variable code
+	  unsigned char  all_nums; //  total digits
+	  unsigned char  dec_nums; //  after decimal point
 	}var;
   } dat;
 public:
@@ -486,7 +486,7 @@ public:
 };
 
 //____________________________________________________________________
-//g7.btr-данные о подключенных коммутаторах( полный аналог в ТЗ - VS01G07)
+//g7.btr-data on connected multiplexers( full counterpart in the spec - VS01G07)
 
 class    Tg7
 {
@@ -527,7 +527,7 @@ public:
 
 //____________________________________________________________________
 
-//g8.btr-паспорта аналоговых параметров (частичный аналог в ТЗ - VS01G08)
+//g8.btr-data sheets of analog parameters (partial counterpart in the spec - VS01G08)
 
 class    Tg8
 {
@@ -544,37 +544,37 @@ public:
 	{
 	  unsigned char otdel_n; // ...
 	  unsigned char agreg_n; //...
-	  unsigned char on_off;  //признак вкл/выкл..
-	  unsigned char tries;   //число попыток чтения.
+	  unsigned char on_off;  //on/off flag..
+	  unsigned char tries;   //number of read attempts.
 
-	  unsigned char port;    // # порта..
-	  unsigned char comm;   // # коммутатора.
-	  unsigned char chan;   // # канала
-	  unsigned char flags;  //  признак обработки по битам
-	  float lbc;   //  нижняя  гр достоверности
-	  float hbc;   //  верхняя гр достоверности
-	  float lrb;   //  нижняя  регламентная гр
-	  float hrb;   //  верхняя регламентная гр
-	  float lsb;   //  нижняя  гр скорости
-	  float hsb;   //  верхняя гр скорости
-	  float lbk;   //  нижняя  гр кодовой шкалы
-	  float hbk;   //  верхняяя гр кодовой шкалы
-	  float hbe;  //   верхняяя шкалы датчика
-	  float lbe;  //   нижняя шкалы датчика
+	  unsigned char port;    // # of port..
+	  unsigned char comm;   // # of multiplexer.
+	  unsigned char chan;   // # of channel
+	  unsigned char flags;  //  bit-wise processing flag
+	  float lbc;   //  lower validity limit
+	  float hbc;   //  upper validity limit
+	  float lrb;   //  lower rated limit
+	  float hrb;   //  upper rated limit
+	  float lsb;   //  lower speed limit
+	  float hsb;   //  upper speed limit
+	  float lbk;   //  lower code scale limit
+	  float hbk;   //  upper code scale limit
+	  float hbe;  //   upper sensor scale
+	  float lbe;  //   lower sensor scale
 	  float bkb;   //  koeff B scale
 	  float bkc;   //  koeff C scale
 	  float bkd;   //  koeff D scale
 	  float bke;   //  koeff E scale
-	  float cr_t;  //  координаты давления для коррекции
-	  float cr_p;  //  коэффициент в формуле коррекции
-	  float acor;  //  коэффициент в формуле коррекции
-	  float bcor;  //  коэффициент в формуле коррекции
-	  float ccor;  //  коэффициент в формуле коррекции
-	  float dcor;  //  коэффициент в формуле коррекции
-	  float k_ftr; //  коэффициент  фильтрации
-	  int count_max;      // кратность  архивирования
-	  int archive_max;    // период  арх.
-	  int archive_depth;  // gлубина  архивирования
+	  float cr_t;  //  pressure coordinates for correction
+	  float cr_p;  //  coefficient in the correction formula
+	  float acor;  //  coefficient in the correction formula
+	  float bcor;  //  coefficient in the correction formula
+	  float ccor;  //  coefficient in the correction formula
+	  float dcor;  //  coefficient in the correction formula
+	  float k_ftr; //  filtering coefficient
+	  int count_max;      // archiving ratio
+	  int archive_max;    // archiving period
+	  int archive_depth;  // archiving depth
 	}var;
   } dat;
 public:
@@ -597,7 +597,7 @@ public:
 
 //____________________________________________________________________
 
-//g10.btr-вспомогательный(полный аналог в ТЗ - VS01G10)
+//g10.btr-auxiliary(full counterpart in the spec - VS01G10)
 
 class    Tg10
 {
@@ -640,8 +640,8 @@ public:
 
 
 //____________________________________________________________________
-//g11.btr-содержит сведения об отображаемых на мнемосхемах параметрах
-//(столбиковые диаграммы)
+//g11.btr-contains information on parameters displayed on mimic diagrams
+//(bar charts)
 
 
 
@@ -658,7 +658,7 @@ public:
 	unsigned char buf[22];
 	struct
 	{
-/*0*/     int  bckg_color;  //цвет фона для слайда
+/*0*/     int  bckg_color;  //background color for the slide
 /*2 */    unsigned char  port;
 /*3 */	  unsigned char  comm;
 /*4 */	  unsigned char  chan;

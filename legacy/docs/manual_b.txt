@@ -1,304 +1,304 @@
-                 СТРУКТУРА ФАЙЛОВ БД
+                 DATABASE FILE STRUCTURE
 
-                     СЛОВАРИ
+                     DICTIONARIES
 
-VS01D03            Cловарь цехов, линий и т.п.
+VS01D03            Dictionary of shops, lines, etc.
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код подразделения               │
-│  NAME    │  C  │   10  │ Наименование                    │
+│  KH      │  C  │   1   │ Division code                   │
+│  NAME    │  C  │   10  │ Name                            │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01D04            Cловарь агрегатов, аппаратов и т.п.
+VS01D04            Dictionary of units, apparatuses, etc.
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код подразделения               │
-│  KM      │  C  │   1   │ Код аппарата                    │
-│  NAME    │  C  │   16  │ Наименование                    │
+│  KH      │  C  │   1   │ Division code                   │
+│  KM      │  C  │   1   │ Apparatus code                  │
+│  NAME    │  C  │   16  │ Name                            │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01D05            Cловарь переменных
+VS01D05            Dictionary of variables
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KA      │  C  │   2   │ Код переменной                  │
-│  NAME    │  C  │  12   │ Наименование                    │
+│  KA      │  C  │   2   │ Variable code                   │
+│  NAME    │  C  │  12   │ Name                            │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01D07   Cловарь панелей (для таблиц, графиков, мнемосхем)
+VS01D07   Dictionary of panels (for tables, graphs, mimic diagrams)
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  PN      │  C  │   2   │ Код панели                      │
-│  NAME    │  C  │  15   │ Наименование                    │
+│  PN      │  C  │   2   │ Panel code                      │
+│  NAME    │  C  │  15   │ Name                            │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01D08         Cловарь устройств
+VS01D08         Dictionary of devices
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  dv      │  C  │   1   │ Код устройства для отображ. окна│
-│  NAME    │  C  │  18   │ Наименование устройства         │
+│  dv      │  C  │   1   │ Device code for window display  │
+│  NAME    │  C  │  18   │ Device name                     │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
 
-                      С П Р А В О Ч Н И К И
+                      R E F E R E N C E   T A B L E S
 
-VS01G01           Временные характеристики
+VS01G01           Timing characteristics
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  days    │ int │   2   │ Кол-во дней хранения информации │
-│  shifts  │ int │   2   │ Количество смен                 │
-│s_b_m  [5]│ int │   2   │ Резерв                          │
-│s_t_m  [5]│ int │   2   │ Резерв                          │
-│  h-b  [5]│ int │   2   │ Часы начала смен                │
-│  m_b  [5]│ int │   2   │ Минуты начала смен              │
-│  h_t  [5]│ int │   2   │ Часы завершения смен            │
-│  m_t  [5]│ int │   2   │ Минуты завершения смен          │
+│  days    │ int │   2   │ Number of days of data retention│
+│  shifts  │ int │   2   │ Number of shifts                │
+│s_b_m  [5]│ int │   2   │ Reserved                        │
+│s_t_m  [5]│ int │   2   │ Reserved                        │
+│  h-b  [5]│ int │   2   │ Shift start hours               │
+│  m_b  [5]│ int │   2   │ Shift start minutes             │
+│  h_t  [5]│ int │   2   │ Shift end hours                 │
+│  m_t  [5]│ int │   2   │ Shift end minutes               │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01G02             Мониторинг
+VS01G02             Monitoring
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KOD     │  C  │   1   │ Код подпрограммы                │
-│  FR      │  N  │   2   │ Частота вызова при 1000-кратном │
-│          │     │       │ цикле                           │
-│  FIRST   │  C  │   1   │ Признак первого вызова под-     │
-│          │     │       │ программы ("Y").                │
+│  KOD     │  C  │   1   │ Subroutine code                 │
+│  FR      │  N  │   2   │ Call frequency per 1000-cycle   │
+│          │     │       │ loop                            │
+│  FIRST   │  C  │   1   │ First call flag for the         │
+│          │     │       │ subroutine ("Y").               │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01G05             Описание окон
+VS01G05             Window description
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  win_t   │  C  │   1   │ Окно                            │
-│  dv      │  C  │   1   │ Код устройства отображения      │
-│  B_H     │ int │   2   │ Координаты верхней границы      │
-│  B_L     │ int │   2   │ Координаты нижней границы       │
-│  B_L     │ int │   2   │ Координаты левой границы        │
-│  B_R     │ int │   2   │ Координаты правой границы       │
-│  PN      │  C  │   2   │ Код панели ("флаг" активности)  │
+│  win_t   │  C  │   1   │ Window                          │
+│  dv      │  C  │   1   │ Display device code             │
+│  B_H     │ int │   2   │ Top boundary coordinates        │
+│  B_L     │ int │   2   │ Bottom boundary coordinates     │
+│  B_L     │ int │   2   │ Left boundary coordinates       │
+│  B_R     │ int │   2   │ Right boundary coordinates      │
+│  PN      │  C  │   2   │ Panel code ("activity" flag)    │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01G06    Описание панелей для таблиц текущих значений
+VS01G06    Panel description for current value tables
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  PN      │  C  │   2   │ Код панели                      │
-│  KH      │  C  │   1   │ Код цеха,линии,отделения        │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока   │
-│  KA_KD   │  C  │   2   │Код аналоговой(дискретной)перемен│
-│  LG_N    │  N  │   2   │Кол-во байтов под число/для анал.│
-│  LD_N    │  N  │   1   │Кол-во десятич.знаков/для аналог.│
+│  PN      │  C  │   2   │ Panel code                      │
+│  KH      │  C  │   1   │ Shop,line,section code          │
+│  KM      │  C  │   1   │ Unit, apparatus, block code     │
+│  KA_KD   │  C  │   2   │ Analog (discrete) variable code │
+│  LG_N    │  N  │   2   │ No. of bytes for number/analog  │
+│  LD_N    │  N  │   1   │ No. of decimal digits/for analog│
 └──────────┴─────┴───────┴─────────────────────────────────┘
-При LG_N = 0 переменная дискретная.
+When LG_N = 0, the variable is discrete.
 
-VS01G07    Подсистемы ввода-вывода (устройства связи)
+VS01G07    Input/output subsystems (communication devices)
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│ PORT_N   │  N  │   1   │ Номер порта                     │
-│ COM_N    │  N  │   1   │ Номер подсистемы (коммутатора)  │
-│ OFFON    │  C  │   1   │ Признак включения ("да/нет")    │
-│ N_TRY    │  N  │   2   │ Количество попыток чтения АЦП   │
+│ PORT_N   │  N  │   1   │ Port number                     │
+│ COM_N    │  N  │   1   │ Subsystem (switch) number       │
+│ OFFON    │  C  │   1   │ Enable flag ("yes/no")          │
+│ N_TRY    │  N  │   2   │ Number of ADC read attempts     │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01G08    Паспорта аналоговых переменных
+VS01G08    Analog variable data sheets
 ┌──────────┬─────┬───────┬─────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                        │
+│Field name│ Type│ Length│ Description                         │
 ├──────────┼─────┼───────┼─────────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения            │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока       │
-│  KА      │  C  │   2   │ Код аналоговой переменной           │
-│ PORT_N   │  N  │   1   │ Номер порта                         │
-│ COM_N    │  N  │   1   │ Номер подсистемы (коммутатор)       │
-│ CHN_N    │  N  │   1   │ Номер канала                        │
-│  SIGN    │  C  │   1   │ Признак обработки по битам:         │
-│          │     │       │ 0 - включен/выключен                │
-│          │     │       │ 1 - необходимости коррекции         │
-│          │     │       │ 2 - необходимости сигнализации      │
-│          │     │       │ 3 - необходимости протоколирования  │
-│          │     │       │ 4 - необходимости контроля скорости │
-│          │     │       │ 5 - необходимости архивирования     │
-│  LBC     │  F  │   4   │ Нижняя граница достоверности        │
-│  HBC     │  F  │   4   │ Верхняя граница достоверности       │
-│  LRB     │  F  │   4   │ Нижняя регламентная граница         │
-│  HRB     │  F  │   4   │ Верхняя регламентная граница        │
-│  LSB     │  F  │   4   │ Нижняя граница скорости             │
-│  HSB     │  F  │   4   │ Верхняя граница скорости            │
-│  LBK     │  F  │   4   │ Нижняя граница кодовой шкалы        │
-│  HBK     │  F  │   4   │ Верхняя граница кодовой шкалы       │
-│  HBE     │  F  │   4   │ Верхняя граница шкалы датчика       │
-│  LBE     │  F  │   4   │ Нижняя граница шкалы датчика (А)    │
-│  BKB     │  F  │   4   │ Коэффициент шкалы В                 │
-│  BKC     │  F  │   4   │ Коэффициент шкалы С                 │
-│  BKD     │  F  │   4   │ Коэффициент шкалы D                 │
-│  BKE     │  F  │   4   │ Коэффициент шкалы E                 │
-│  CR_T    │  C  │   4   │ Координаты температуры для коррекции│
-│  CR_P    │  C  │   4   │ Координаты давления для коррекции   │
-│          │     │       │ (при В>0 корректируется плотность,  │
-│  ACOR    │  F  │   4   │ Коэффициент в формуле коррекции     │
-│  BCOR    │  F  │   4   │ Коэффициент в формуле коррекции     │
-│  CCOR    │  F  │   4   │ Коэффициент в формуле коррекции     │
-│  DCOR    │  F  │   4   │ Коэффициент в формуле коррекции     │
-│  K_FTR   │  F  │   4   │ Коэффициент фильтрации              │
-│  COUNT_MX│  N  │   2   │ Кратность обработки                 │
-│  C_AR_MX │  N  │   2   │ Кратность архивирования             │
-│  DP_AR   │  N  │   2   │ Глубина архивирования               │
+│  KH      │  C  │   1   │ Shop,line,section code              │
+│  KM      │  C  │   1   │ Unit, apparatus, block code         │
+│  KА      │  C  │   2   │ Analog variable code                │
+│ PORT_N   │  N  │   1   │ Port number                         │
+│ COM_N    │  N  │   1   │ Subsystem (switch) number           │
+│ CHN_N    │  N  │   1   │ Channel number                      │
+│  SIGN    │  C  │   1   │ Processing flag by bits:            │
+│          │     │       │ 0 - on/off                          │
+│          │     │       │ 1 - correction required             │
+│          │     │       │ 2 - signaling required              │
+│          │     │       │ 3 - logging required                │
+│          │     │       │ 4 - rate monitoring required        │
+│          │     │       │ 5 - archiving required              │
+│  LBC     │  F  │   4   │ Lower validity bound                │
+│  HBC     │  F  │   4   │ Upper validity bound                │
+│  LRB     │  F  │   4   │ Lower regulation bound              │
+│  HRB     │  F  │   4   │ Upper regulation bound              │
+│  LSB     │  F  │   4   │ Lower rate bound                    │
+│  HSB     │  F  │   4   │ Upper rate bound                    │
+│  LBK     │  F  │   4   │ Lower code scale bound              │
+│  HBK     │  F  │   4   │ Upper code scale bound              │
+│  HBE     │  F  │   4   │ Upper sensor scale bound            │
+│  LBE     │  F  │   4   │ Lower sensor scale bound (А)        │
+│  BKB     │  F  │   4   │ Scale coefficient В                 │
+│  BKC     │  F  │   4   │ Scale coefficient С                 │
+│  BKD     │  F  │   4   │ Scale coefficient D                 │
+│  BKE     │  F  │   4   │ Scale coefficient E                 │
+│  CR_T    │  C  │   4   │ Temp. coordinates for correction    │
+│  CR_P    │  C  │   4   │ Pressure coordinates for correction │
+│          │     │       │ (when В>0, density is corrected,    │
+│  ACOR    │  F  │   4   │ Coefficient in correction formula   │
+│  BCOR    │  F  │   4   │ Coefficient in correction formula   │
+│  CCOR    │  F  │   4   │ Coefficient in correction formula   │
+│  DCOR    │  F  │   4   │ Coefficient in correction formula   │
+│  K_FTR   │  F  │   4   │ Filter coefficient                  │
+│  COUNT_MX│  N  │   2   │ Processing multiplicity             │
+│  C_AR_MX │  N  │   2   │ Archiving multiplicity              │
+│  DP_AR   │  N  │   2   │ Archive depth                       │
 └──────────┴─────┴───────┴─────────────────────────────────────┘
 
-VS01G09    Паспорта дискретных переменных
+VS01G09    Discrete variable data sheets
 ┌──────────┬─────┬───────┬─────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                        │
-├──────────┼─────┼───────┼─────────────────────────────────────┤
-└──────────┴─────┴───────┴─────────────────────────────────────┘
-
-VS01G10    Паспорта расчетных переменных
-┌──────────┬─────┬───────┬─────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                        │
-├──────────┼─────┼───────┼─────────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения            │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока       │
-│  KА      │  C  │   2   │ Код отчетной переменной             │
-│  KH_B    │  C  │   1   │ Код цеха,линии,отделения (база)     │
-│  KM_B    │  C  │   1   │ Код агрегата, аппарата, блока (база)│
-│  KА_B    │  C  │   2   │ Код аналоговой переменной (база)    │
-│ COUNT_MX │  N  │   2   │ Кратность обработки                 │
-│  SIGN    │  C  │   1   │ Признак обработки по битам:         │
-│          │     │       │ 0 - включен/выключен                │
-│          │     │       │ 1 - подлежит усреднению (да/нет)    │
-│          │     │       │ 2 - необходимости сигнализации      │
-│          │     │       │ 3 - необходимости протоколирования  │
-│          │     │       │ 4 - подлежит интегрированию (да/нет)│
-│          │     │       │ 5 - необходимости архивирования     │
-│  LRB     │  F  │   4   │ Нижняя регламентная граница         │
-│  HRB     │  F  │   4   │ Верхняя регламентная граница        │
-│  C_AR_MX │  N  │   2   │ Кратность архивирования             │
-│  DP_AR   │  N  │   2   │ Глубина архивирования               │
-└──────────┴─────┴───────┴─────────────────────────────────────┘
-
-VS01G11    Паспорта мнемосхем
-┌──────────┬─────┬───────┬─────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                        │
-├──────────┼─────┼───────┼─────────────────────────────────────┤
-│  PN      │  C  │   2   │ Код панели для отображения          │
-│          │     │       │ мнемосхемы (см.VS01D07)             │
-│  NSH     │  N  │   2   │ Кол-во делений по ординате          │
-│  X1      │  N  │   2   │ Координаты нижней левой точки       │
-│  Y1      │  N  │   2   │ столбиковой диаграммы или "фонарика"│
-│  WD      │  N  │   2   │ Ширина диаграммы (0 для "фонариков")│
-│  CL_B    │  N  │   2   │ Цвет основной (0-отсутствие)        │
-│  CL_A    │  N  │   2   │ Цвет аварийный                      │
-│  KH      │  C  │   1   │ Код цеха,линии,отделения            │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока       │
-│  KA [KD] │  C  │   2   │ Код аналоговой (дискретной для      │
-│          │     │       │ "фонариков") переменной             │
-└──────────┴─────┴───────┴─────────────────────────────────────┘
-
-VS01G11    Паспорта управляющих переменных
-┌──────────┬─────┬───────┬─────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                        │
+│Field name│ Type│ Length│ Description                         │
 ├──────────┼─────┼───────┼─────────────────────────────────────┤
 └──────────┴─────┴───────┴─────────────────────────────────────┘
 
-VS01G12    Паспорта регулируемых переменных
+VS01G10    Calculated variable data sheets
 ┌──────────┬─────┬───────┬─────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                        │
+│Field name│ Type│ Length│ Description                         │
+├──────────┼─────┼───────┼─────────────────────────────────────┤
+│  KH      │  C  │   1   │ Shop,line,section code              │
+│  KM      │  C  │   1   │ Unit, apparatus, block code         │
+│  KА      │  C  │   2   │ Report variable code                │
+│  KH_B    │  C  │   1   │ Shop,line,section code (base)       │
+│  KM_B    │  C  │   1   │ Unit, apparatus, block code (base)  │
+│  KА_B    │  C  │   2   │ Analog variable code (base)         │
+│ COUNT_MX │  N  │   2   │ Processing multiplicity             │
+│  SIGN    │  C  │   1   │ Processing flag by bits:            │
+│          │     │       │ 0 - on/off                          │
+│          │     │       │ 1 - subject to averaging (yes/no)   │
+│          │     │       │ 2 - signaling required              │
+│          │     │       │ 3 - logging required                │
+│          │     │       │ 4 - subject to integration (yes/no) │
+│          │     │       │ 5 - archiving required              │
+│  LRB     │  F  │   4   │ Lower regulation bound              │
+│  HRB     │  F  │   4   │ Upper regulation bound              │
+│  C_AR_MX │  N  │   2   │ Archiving multiplicity              │
+│  DP_AR   │  N  │   2   │ Archive depth                       │
+└──────────┴─────┴───────┴─────────────────────────────────────┘
+
+VS01G11    Mimic diagram data sheets
+┌──────────┬─────┬───────┬─────────────────────────────────────┐
+│Field name│ Type│ Length│ Description                         │
+├──────────┼─────┼───────┼─────────────────────────────────────┤
+│  PN      │  C  │   2   │ Panel code for displaying           │
+│          │     │       │ the mimic diagram (see VS01D07)     │
+│  NSH     │  N  │   2   │ Number of Y-axis divisions          │
+│  X1      │  N  │   2   │ Coordinates of lower left           │
+│  Y1      │  N  │   2   │ point of bar chart or "lamp"        │
+│  WD      │  N  │   2   │ Diagram width (0 for "lamps")       │
+│  CL_B    │  N  │   2   │ Main color (0-none)                 │
+│  CL_A    │  N  │   2   │ Alarm color                         │
+│  KH      │  C  │   1   │ Shop,line,section code              │
+│  KM      │  C  │   1   │ Unit, apparatus, block code         │
+│  KA [KD] │  C  │   2   │ Analog (discrete for "lamps")       │
+│          │     │       │ variable code                       │
+└──────────┴─────┴───────┴─────────────────────────────────────┘
+
+VS01G11    Control variable data sheets
+┌──────────┬─────┬───────┬─────────────────────────────────────┐
+│Field name│ Type│ Length│ Description                         │
+├──────────┼─────┼───────┼─────────────────────────────────────┤
+└──────────┴─────┴───────┴─────────────────────────────────────┘
+
+VS01G12    Regulated variable data sheets
+┌──────────┬─────┬───────┬─────────────────────────────────────┐
+│Field name│ Type│ Length│ Description                         │
 ├──────────┼─────┼───────┼─────────────────────────────────────┤
 └──────────┴─────┴───────┴─────────────────────────────────────┘
 
 
 
-                     ФАЙЛЫ  ВРЕМЕНИ  ИСПОЛНЕНИЯ
+                     RUNTIME FILES
 
 
-VS01C01             Директивы. Сообщения. Протокол
+VS01C01             Directives. Messages. Log
 ┌──────────┬─────┬───────┬───────────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                          │
+│Field name│ Type│ Length│ Description                           │
 ├──────────┼─────┼───────┼───────────────────────────────────────┤
-│  NPP     │  N  │   2   │ Номер по порядку для данного типа     │
-│  KTD     │  N  │   2   │ Номер директивы                       │
-│  STRNG   │  C  │  40   │ Текст директивы                       │
-│  DMP     │  C  │   1   │ Директива(D),Сообщения(М),Протокол(Р) │
+│  NPP     │  N  │   2   │ Sequence number for this type         │
+│  KTD     │  N  │   2   │ Directive number                      │
+│  STRNG   │  C  │  40   │ Directive text                        │
+│  DMP     │  C  │   1   │ Directive(D),Message(М),Log(Р)        │
 └──────────┴─────┴───────┴───────────────────────────────────────┘
 
-VS01C02           Аналоговые переменные
+VS01C02           Analog variables
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения        │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока   │
-│  KA      │  C  │   2   │ Код аналоговой переменной       │
-│  CAV     │  F  │   4   │ Текущее значение                │
-│  TM      │  F  │   4   │ Время текущее в сек.            │
-│CNT_BYTE  │  C  │   1   │ Контрольный байт                │
-│COUNT_C   │  N  │   2   │ Текущий счетчик обработки       │
-│CN_AR_C   │  N  │   2   │ Текущий счетчик архивирования   │
-│POS_AR    │  N  │   2   │ Текущая позиция в архивном файле│
-│ ALARM    │  N  │   1   │ Признак "внимание", режим отоб- │
-│          │     │       │ ражения: 0-обычный;             │
-│          │     │       │ 1-смена цвета без мигания;      │
-│          │     │       │ 2-мигание без смены цвета;      │
-│          │     │       │ 3-смена цвета с миганием        │
+│  KH      │  C  │   1   │ Shop,line,section code          │
+│  KM      │  C  │   1   │ Unit, apparatus, block code     │
+│  KA      │  C  │   2   │ Analog variable code            │
+│  CAV     │  F  │   4   │ Current value                   │
+│  TM      │  F  │   4   │ Current time in sec.            │
+│CNT_BYTE  │  C  │   1   │ Check byte                      │
+│COUNT_C   │  N  │   2   │ Current processing counter      │
+│CN_AR_C   │  N  │   2   │ Current archiving counter       │
+│POS_AR    │  N  │   2   │ Current position in archive file│
+│ ALARM    │  N  │   1   │ "Attention" flag, display       │
+│          │     │       │ mode: 0-normal;                 │
+│          │     │       │ 1-color change, no blink;       │
+│          │     │       │ 2-blinking, no color change;    │
+│          │     │       │ 3-color change with blinking    │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01C03           Дискретные переменные
+VS01C03           Discrete variables
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения        │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока   │
-│  KD      │  C  │   2   │ Код дискретной переменной       │
-│  CDV     │  C  │   1   │ Текущее значение                │
-│  TM      │  F  │   4   │ Время текущее в сек.            │
-│ ALARM    │  N  │   1   │ Признак "внимание", режим отоб- │
-│          │     │       │ ражения: 0-обычный;             │
-│          │     │       │ 1-смена цвета без мигания;      │
-│          │     │       │ 2-мигание без смены цвета;      │
-│          │     │       │ 3-смена цвета с миганием        │
+│  KH      │  C  │   1   │ Shop,line,section code          │
+│  KM      │  C  │   1   │ Unit, apparatus, block code     │
+│  KD      │  C  │   2   │ Discrete variable code          │
+│  CDV     │  C  │   1   │ Current value                   │
+│  TM      │  F  │   4   │ Current time in sec.            │
+│ ALARM    │  N  │   1   │ "Attention" flag, display       │
+│          │     │       │ mode: 0-normal;                 │
+│          │     │       │ 1-color change, no blink;       │
+│          │     │       │ 2-blinking, no color change;    │
+│          │     │       │ 3-color change with blinking    │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01C04           Отчетные переменные
+VS01C04           Report variables
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения        │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока   │
-│  KА      │  C  │   2   │ Код отчетной переменной         │
-│  COV     │  F  │   4   │ Текущее значение                │
-│  TM      │  F  │   4   │ Время текущее в сек.            │
-│CNT_BYTE  │  C  │   1   │ Контрольный байт                │
-│COUNT_C   │  N  │   2   │ Текущий счетчик обработки       │
-│CN_AR_C   │  N  │   2   │ Текущий счетчик архивирования   │
-│ N_MD     │  N  │   4   │ Количество усредняемых значений │
-│POS_AR    │  N  │   2   │ Текущая позиция в архивном файле│
+│  KH      │  C  │   1   │ Shop,line,section code          │
+│  KM      │  C  │   1   │ Unit, apparatus, block code     │
+│  KА      │  C  │   2   │ Report variable code            │
+│  COV     │  F  │   4   │ Current value                   │
+│  TM      │  F  │   4   │ Current time in sec.            │
+│CNT_BYTE  │  C  │   1   │ Check byte                      │
+│COUNT_C   │  N  │   2   │ Current processing counter      │
+│CN_AR_C   │  N  │   2   │ Current archiving counter       │
+│ N_MD     │  N  │   4   │ Number of averaged values       │
+│POS_AR    │  N  │   2   │ Current position in archive file│
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01C05               Архив
+VS01C05               Archive
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения        │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока   │
-│  KA      │  C  │   2   │ Код аналог./отчетной переменной │
-│  CV      │  F  │   4   │ Текущее значение                │
-│  TM      │  F  │   4   │ Время текущее в сек.            │
-│CNT_BYTE  │  C  │   1   │ Контрольный байт                │
-│  LPN     │  N  │   2   │ Номер записи в архиве           │
+│  KH      │  C  │   1   │ Shop,line,section code          │
+│  KM      │  C  │   1   │ Unit, apparatus, block code     │
+│  KA      │  C  │   2   │ Analog/report variable code     │
+│  CV      │  F  │   4   │ Current value                   │
+│  TM      │  F  │   4   │ Current time in sec.            │
+│CNT_BYTE  │  C  │   1   │ Check byte                      │
+│  LPN     │  N  │   2   │ Record number in archive        │
 └──────────┴─────┴───────┴─────────────────────────────────┘
 
-VS01C06               Отчет
+VS01C06               Report
 ┌──────────┬─────┬───────┬─────────────────────────────────┐
-│Имя поля  │ Тип │ Длина │ Наименование                    │
+│Field name│ Type│ Length│ Description                     │
 ├──────────┼─────┼───────┼─────────────────────────────────┤
-│  KH      │  C  │   1   │ Код цеха,линии,отделения        │
-│  KM      │  C  │   1   │ Код агрегата, аппарата, блока   │
-│  KA      │  C  │   2   │ Код аналог./отчетной переменной │
-│  DT      │  N  │   2   │ Дата<год><месяц><числ>(911209)  │
-│  SM      │  N  │   2   │ Номер смены                     │
-│  SUP     │  F  │   4   │ Отчетный параметр               │
+│  KH      │  C  │   1   │ Shop,line,section code          │
+│  KM      │  C  │   1   │ Unit, apparatus, block code     │
+│  KA      │  C  │   2   │ Analog/report variable code     │
+│  DT      │  N  │   2   │ Date<year><month><day>(911209)  │
+│  SM      │  N  │   2   │ Shift number                    │
+│  SUP     │  F  │   4   │ Report parameter                │
 └──────────┴─────┴───────┴─────────────────────────────────┘

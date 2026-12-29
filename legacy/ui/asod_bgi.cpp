@@ -81,8 +81,8 @@ void TAsodu :: graphicsStop(void)
       Gr[i] = NULL;
     }
   }
-  graphActive = flSlide=flCurrents=flGraf= False;//больше не обслуживать этих процессов в idle()
-  TProgram::application -> redraw();//восстанавливаем все списки и очереди
+  graphActive = flSlide=flCurrents=flGraf= False;//no longer service these processes in idle()
+  TProgram::application -> redraw();//restore all lists and queues
   resume();
 }
 
@@ -304,8 +304,8 @@ int TAsodu::Fill_Quatre(int x[],int y[],int c)
 		   }
 	}
   }
-  if(v=='v'&&g=='g')   return 0; //Прямоугольник !
-  if(v==g)             return 1; //Не трапеция и не прямоугольник !
+  if(v=='v'&&g=='g')   return 0; // Rectangle!
+  if(v==g)             return 1; // Not a trapezoid and not a rectangle!
   dx[0]=x[0]-x[j1];
   dx[1]=x[j2]-x[2];
   tg0=(dx[0]!=0)?((float)(y[0]-y[j1])/(float)dx[0]):0;
@@ -335,7 +335,7 @@ int TAsodu::Fill_Quatre(int x[],int y[],int c)
 	  Line(cx1,e_y-cy,cx2,e_y-cy,c);
 	}
   }
-  return 1;   //Закрашено или нет параллельных сторон
+  return 1;   // Filled, or no parallel sides
 }
 
 

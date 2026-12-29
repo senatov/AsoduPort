@@ -75,7 +75,7 @@ struct Data_Rec
   long m_b5;  //TInputlong
   long h_t5;  //TInputlong
   long m_t5;  //TInputlong
-} atune; //здесь хранятся обменные данные с Tg01(из as_btr.h)  ;
+} atune; //here the exchange data with Tg01 (from as_btr.h) is stored  ;
 
 TInputLong *a_r_copy_var;
 TInputLong *arch_var;
@@ -352,7 +352,7 @@ void TAsodu::tune(void)
   g1->action(B_UPDATE);
   int st = g1->st;
   destroy( tune_dialog );
-  if(!st)//т.е. все  операции прошли успешно
+  if(!st)//i.e. all operations completed successfully
   {
     tune_dialog = new TDialog(TRect(22,8,53,12)," COOБЩЕНИЕ:\0");
     TColoredText* Msg = new TColoredText(TRect(1,1,30,3),"\003ЗАПИСАНО УСПЕШНО\0",0x20);
@@ -361,7 +361,7 @@ void TAsodu::tune(void)
     tune_dialog->insert(Msg);
     if(validView(tune_dialog))
     {
-      insert(tune_dialog); /// исправление очередей
+      insert(tune_dialog); /// queue correction
       Max_Count[0] =  g1->dat.var.integr ;
       Max_Count[1] =  g1->dat.var.arch ;
       Max_Count[2] =  g1->dat.var.curr ;
