@@ -5,6 +5,9 @@
 # Usage:
 #   zsh Scripts/release.zsh [version] [--publish] [--notarize] [--allow-dirty]
 #
+# For one-command GitHub publishing with automatic Developer ID/team detection,
+# use Scripts/publish_release.zsh instead.
+#
 # With no version argument the next four-component RELEASE version is computed
 # automatically (latest v[0-9]* tag, else the gui/resources/release_version.asc
 # seed) and the next monotonic build number is reserved. The Cargo workspace

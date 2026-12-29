@@ -211,6 +211,62 @@ else
     ok "concurrent launch leaves no temporary seed files"
 fi
 
+print "# automatic publish wrapper"
+publish_root="${root}/publish-fixture"
+mkdir -p "${publish_root}/Scripts" "${publish_root}/fakebin"
+cp "${SCRIPT_DIR}/publish_release.zsh" "${publish_root}/Scripts/"
+cat > "${publish_root}/Scripts/release.zsh" <<'EOF'
+#!/usr/bin/env zsh
+print -r -- "IDENTITY=$ASODU_SIGN_IDENTITY"
+print -r -- "TEAM=$ASODU_TEAM_ID"
+print -r -- "ARGS=$*"
+EOF
+chmod +x "${publish_root}/Scripts/release.zsh"
+cat > "${publish_root}/fakebin/security" <<'EOF'
+#!/bin/sh
+cat <<'IDENTITIES'
+  1) HASH1 "Apple Development: Test User (A1B2C3D4E5)"
+  2) HASH2 "Developer ID Application: Test User (A1B2C3D4E5)"
+IDENTITIES
+EOF
+chmod +x "${publish_root}/fakebin/security"
+out="$(env -u ASODU_SIGN_IDENTITY -u ASODU_TEAM_ID \
+    PATH="${publish_root}/fakebin:${PATH}" \
+    zsh "${publish_root}/Scripts/publish_release.zsh" --notarize)"
+assert_eq "$(print -r -- "${out}" | grep '^IDENTITY=')" \
+    "IDENTITY=Developer ID Application: Test User (A1B2C3D4E5)" \
+    "publish wrapper auto-selects one Developer ID identity"
+assert_eq "$(print -r -- "${out}" | grep '^TEAM=')" "TEAM=A1B2C3D4E5" \
+    "publish wrapper extracts the team ID"
+assert_eq "$(print -r -- "${out}" | grep '^ARGS=')" "ARGS=--publish --notarize" \
+    "publish wrapper forwards publish and notarize options"
+cat > "${publish_root}/fakebin/security" <<'EOF'
+#!/bin/sh
+cat <<'IDENTITIES'
+  1) HASH1 "Developer ID Application: First User (A1B2C3D4E5)"
+  2) HASH2 "Developer ID Application: Second User (F6E5D4C3B2)"
+IDENTITIES
+EOF
+chmod +x "${publish_root}/fakebin/security"
+if env -u ASODU_SIGN_IDENTITY -u ASODU_TEAM_ID \
+    PATH="${publish_root}/fakebin:${PATH}" \
+    zsh "${publish_root}/Scripts/publish_release.zsh" \
+    > "${publish_root}/ambiguous.log" 2>&1; then
+    fail "ambiguous Developer ID identities were not rejected"
+fi
+grep -q 'found 2' "${publish_root}/ambiguous.log" \
+    && ok "ambiguous Developer ID identities fail before publishing" \
+    || { cat "${publish_root}/ambiguous.log" >&2; fail "unexpected identity ambiguity error"; }
+out="$(env PATH="${publish_root}/fakebin:${PATH}" \
+    ASODU_SIGN_IDENTITY='Developer ID Application: Explicit User (F6E5D4C3B2)' \
+    ASODU_TEAM_ID='F6E5D4C3B2' \
+    zsh "${publish_root}/Scripts/publish_release.zsh")"
+assert_eq "$(print -r -- "${out}" | grep '^IDENTITY=')" \
+    "IDENTITY=Developer ID Application: Explicit User (F6E5D4C3B2)" \
+    "explicit signing identity overrides auto-detection"
+assert_eq "$(print -r -- "${out}" | grep '^ARGS=')" "ARGS=--publish" \
+    "publish wrapper always enables GitHub publishing"
+
 print "# partial stamp backup failure"
 backup_root="${root}/backup-fixture"
 git init -q "${backup_root}"

@@ -2,7 +2,8 @@
 
 This document describes how AsoduPort macOS releases are versioned, built,
 packaged into a DMG, and (optionally) published to GitHub. All tooling lives in
-`Scripts/` and is driven by `Scripts/release.zsh`. The conventions follow the
+`Scripts/`: `publish_release.zsh` is the one-command GitHub entry point and
+`release.zsh` implements packaging/publishing. The conventions follow the
 mimiNavigator release scripts, adapted to this Rust/GPUI workspace.
 
 ## Versioning
@@ -176,14 +177,26 @@ notarization is rejected because profiles do not exist on clean runners.
 The DMG is submitted with `xcrun notarytool submit --wait`, then stapled,
 validated (`xcrun stapler validate`), and assessed with `spctl`.
 
-## Publishing to GitHub (explicit opt-in)
+## Publishing to GitHub
 
 ```sh
-zsh Scripts/release.zsh --publish              # auto version
-zsh Scripts/release.zsh 0.1.0.1 --publish     # explicit version
+zsh Scripts/publish_release.zsh              # auto version + automatic upload
+zsh Scripts/publish_release.zsh 0.1.0.1      # explicit version
 ```
 
-`--publish` additionally enforces:
+The wrapper always enables publishing. If `ASODU_SIGN_IDENTITY` is unset, it
+auto-selects **exactly one** `Developer ID Application` identity from the
+macOS keychain and extracts the team ID from its name. Missing or multiple
+identities stop before building; set `ASODU_SIGN_IDENTITY` and `ASODU_TEAM_ID`
+explicitly to override detection. It then computes the version/build, creates
+the signed DMG, pushes the annotated tag, uploads the asset, and verifies that
+GitHub reports it as `uploaded`.
+
+Notarization is not implied. Pass `--notarize` only when the separate notary
+credentials described above are configured. The lower-level equivalent is
+`zsh Scripts/release.zsh [--version] --publish`.
+
+Publishing additionally enforces:
 
 - a clean working tree (no `--allow-dirty`), on branch `main`
   (`ASODU_RELEASE_BRANCH` overrides);
@@ -222,9 +235,12 @@ default version selection (seed file vs. tags), self-increment after stamping,
 build monotonicity (counter, seed floor, explicit floors, restore safety,
 concurrent reserves), hostname-free stamps, injected partial-backup failure,
 launcher path/alias rejection, six concurrent first launches with a 16 MiB
-seed, and temporary-file cleanup. It never touches the real checkout, its git
-common directory, or the canonical data files. Bundle verification is also
-tested against a complete packaged app and an intentionally incomplete copy.
+seed, temporary-file cleanup, automatic signing-identity/team detection,
+ambiguous-identity rejection, and explicit signing overrides. Publisher tests
+use a mock `release.zsh` and never contact GitHub. The suite never touches the
+real checkout, its git common directory, or the canonical data files. Bundle
+verification is also tested against a complete packaged app and an intentionally
+incomplete copy.
 
 ## CI workflow
 

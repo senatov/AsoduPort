@@ -232,18 +232,25 @@ to this Rust workspace:
 - ad-hoc or Developer ID signing, hardened runtime, optional notarization;
 - compressed UDZO DMG with Applications symlink, old-paper background, and
   volume icon;
-- explicit-only GitHub publishing and a manual `workflow_dispatch` workflow.
+- one-command GitHub publishing and a manual `workflow_dispatch` workflow.
 
 ```bash
 zsh Scripts/test_release_automation.zsh
 zsh Scripts/release.zsh --allow-dirty       # local only
-zsh Scripts/release.zsh --publish           # explicit publish after review
+zsh Scripts/publish_release.zsh             # sign, tag, and upload to GitHub
 ```
 
-Local packaging is the default: nothing is tagged, pushed, or uploaded without
-`--publish`. Cargo keeps valid three-component SemVer; the four-component
-RELEASE version lives in `gui/resources/release_version.asc`, release tags, and
-`Info.plist`. CI fetches full tag history and requires an explicit positive
+`publish_release.zsh` automatically selects a single available Developer ID
+identity and its team, then runs the complete build/tag/upload pipeline. It
+requires a clean `main` and authenticated `gh`; ambiguous identities fail until
+`ASODU_SIGN_IDENTITY` and `ASODU_TEAM_ID` are set explicitly. Notarization is
+separate and still requires `--notarize` plus its credentials.
+
+Local packaging with `release.zsh` is the default: nothing is tagged, pushed,
+or uploaded without `--publish`. Cargo keeps valid three-component SemVer; the
+four-component RELEASE version lives in `gui/resources/release_version.asc`,
+release tags, and `Info.plist`. CI fetches full tag history and requires an
+explicit positive
 build floor for publishing because runner-local counters are ephemeral. See
 **[docs/release.md](docs/release.md)** for signing, notary credentials, headless
 DMG creation, CI inputs, and the complete version/build contract.
