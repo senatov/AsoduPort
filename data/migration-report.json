@@ -1,0 +1,193 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-29T09:36:54.021317+00:00",
+  "export_format": "Novell BUTIL 5.12 -SAVE (decimal length + raw record + CRLF + 0x1a)",
+  "demo_enabled": true,
+  "total_records": 5101,
+  "tables": [
+    {
+      "source": "C2.BTR",
+      "export": "C2.SAV",
+      "table": "runtime_analog_current",
+      "record_length": 24,
+      "declared_records": 62,
+      "migrated_records": 62,
+      "count_matches": 1,
+      "sha256": "3d015649435f4dfa473a18591e7939614066b3a6678c825e57b0f28ea475d048"
+    },
+    {
+      "source": "C3.BTR",
+      "export": "C3.SAV",
+      "table": "runtime_discrete_current",
+      "record_length": 9,
+      "declared_records": 1,
+      "migrated_records": 1,
+      "count_matches": 1,
+      "sha256": "3ba0a25d00e24d7d983fc1b3ede1e32b6f16157498a4773e9960c73f69841db4"
+    },
+    {
+      "source": "C4.BTR",
+      "export": "C4.SAV",
+      "table": "runtime_report_current",
+      "record_length": 23,
+      "declared_records": 5,
+      "migrated_records": 5,
+      "count_matches": 1,
+      "sha256": "713428236174cf0e42adbc84552d6dc3ba05b6bc9566225e6d6223692665abed"
+    },
+    {
+      "source": "C5.BTR",
+      "export": "C5.SAV",
+      "table": "runtime_archive",
+      "record_length": 15,
+      "declared_records": 4765,
+      "migrated_records": 4765,
+      "count_matches": 1,
+      "sha256": "233ff4c01db634f822fdcc9da5a8e4c6c8c4753af5b1b6cf6e35c1864929e8d8"
+    },
+    {
+      "source": "C6.BTR",
+      "export": "C6.SAV",
+      "table": "runtime_shift_reports",
+      "record_length": 12,
+      "declared_records": 52,
+      "migrated_records": 52,
+      "count_matches": 1,
+      "sha256": "1aad687bcc28fbc21e27635fad06333cb0de91f051b6874050fe3c2a4fe8b974"
+    },
+    {
+      "source": "D03.BTR",
+      "export": "D03.SAV",
+      "table": "dictionary_shops",
+      "record_length": 11,
+      "declared_records": 9,
+      "migrated_records": 9,
+      "count_matches": 1,
+      "sha256": "ca3433e3068c3feecf180b4e47ca4db572729ca534b8997858326d077ad17a5f"
+    },
+    {
+      "source": "D04.BTR",
+      "export": "D04.SAV",
+      "table": "dictionary_units",
+      "record_length": 17,
+      "declared_records": 40,
+      "migrated_records": 40,
+      "count_matches": 1,
+      "sha256": "cf58f3aedd115f2e4e0f3a53fd59862f9f0a2aaa037bddd8321ce01c08931733"
+    },
+    {
+      "source": "D05.BTR",
+      "export": "D05.SAV",
+      "table": "dictionary_variables",
+      "record_length": 22,
+      "declared_records": 43,
+      "migrated_records": 43,
+      "count_matches": 1,
+      "sha256": "8a3bac79c207a3baac5af8bacc464b5b6e787a582c6868fc2cdc6e4f63e7c9b6"
+    },
+    {
+      "source": "D06.BTR",
+      "export": "D06.SAV",
+      "table": "dictionary_discrete_variables",
+      "record_length": 22,
+      "declared_records": 3,
+      "migrated_records": 3,
+      "count_matches": 1,
+      "sha256": "5fe3e6405cc9030489f4557fc05c0f42c286a2da28fd0958f5ccb86e9b48f167"
+    },
+    {
+      "source": "D07.BTR",
+      "export": "D07.SAV",
+      "table": "dictionary_panels",
+      "record_length": 17,
+      "declared_records": 9,
+      "migrated_records": 9,
+      "count_matches": 1,
+      "sha256": "ae2d36db994924b87dc3ce7ae25b3322f80f0e66e0c2ddced1c46560a079a327"
+    },
+    {
+      "source": "G1.BTR",
+      "export": "G1.SAV",
+      "table": "config_timing",
+      "record_length": 104,
+      "declared_records": 1,
+      "migrated_records": 1,
+      "count_matches": 1,
+      "sha256": "7b3f7741e67ce1538bbd4926df7cf8ec71f8b702dc307d2c7448b7d323480bd1"
+    },
+    {
+      "source": "G4.BTR",
+      "export": "G4.SAV",
+      "table": "config_slide_catalog",
+      "record_length": 31,
+      "declared_records": 5,
+      "migrated_records": 5,
+      "count_matches": 1,
+      "sha256": "218d2039f70e1cd3c7f29dd000043dc9fdde7c1e6fb3a54f7f7dd14401113523"
+    },
+    {
+      "source": "G6.BTR",
+      "export": "G6.SAV",
+      "table": "config_panel_items",
+      "record_length": 8,
+      "declared_records": 39,
+      "migrated_records": 39,
+      "count_matches": 1,
+      "sha256": "bc3315660d31f82a687db09a743b57abbd914f8a9491d65c7f85a07f0bb22885"
+    },
+    {
+      "source": "G7.BTR",
+      "export": "G7.SAV",
+      "table": "config_multiplexers",
+      "record_length": 5,
+      "declared_records": 4,
+      "migrated_records": 4,
+      "count_matches": 1,
+      "sha256": "9560b7b9241f94eaefab45a8494aab16ebd0cd905f01c950c07451822ae4bed1"
+    },
+    {
+      "source": "G8.BTR",
+      "export": "G8.SAV",
+      "table": "config_analog_passports",
+      "record_length": 98,
+      "declared_records": 31,
+      "migrated_records": 31,
+      "count_matches": 1,
+      "sha256": "c27b6999bb7f5fa5471e0c55c2779a777a87acf8f5bb0fcc06cec6e339567e5d"
+    },
+    {
+      "source": "G10.BTR",
+      "export": "G10.SAV",
+      "table": "config_computed_passports",
+      "record_length": 23,
+      "declared_records": 5,
+      "migrated_records": 5,
+      "count_matches": 1,
+      "sha256": "c40278489041a975c997147661e7044ca3b5c71b4fd4ce4a492398171f6f051f"
+    },
+    {
+      "source": "G11.BTR",
+      "export": "G11.SAV",
+      "table": "config_mimic_elements",
+      "record_length": 22,
+      "declared_records": 27,
+      "migrated_records": 27,
+      "count_matches": 1,
+      "sha256": "23395385c57703818a4eacbf3acb236d9cccb2597c273dc13338f9d044540fa0"
+    }
+  ],
+  "runtime_rows": {
+    "tags": 8,
+    "current_values": 5,
+    "archive_values": 1000
+  },
+  "notes": [
+    "All source records are preserved in legacy_records with SHA-256 hashes.",
+    "CP866 text fields are decoded to UTF-8; raw bytes remain authoritative.",
+    "Demo tag mappings are explicit and editable in tags.legacy_key.",
+    "G8 bytes 2..3 are KA; acquisition Pass starts at byte 4.",
+    "G11 bytes 2..5 are one tag key, not independent I/O fields.",
+    "C2 offset 17 is the 16-bit archive position; offset 19 is ALARM/display mode.",
+    "runtime_rows describes seeded SQLite rows, not native C++ runtime verification."
+  ]
+}

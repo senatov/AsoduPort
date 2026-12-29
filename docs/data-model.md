@@ -1,10 +1,16 @@
 # Data Model
+# ASODU data model
 
 Reference of the ASODU database structures, reorganized for porters.
 Source: [`legacy/docs/manual_b.txt`](../legacy/docs/manual_b.txt) — the original
 1995 manual, transcoded to UTF-8 and translated to English.
-Target of the native port: **SQLite** tables with the same fields
-(see "Btrieve replacement" in the root README).
+Target of the native port: **SQLite schema version 2**. Typed tables are
+combined with `legacy_records`, which preserves every source BLOB and SHA-256.
+The historical Btrieve declarations remain as reference, but binary
+`.btr/.pre` files are not included; migration starts from an authoritative
+external BUTIL export. See [migration.md](migration.md) for the exact packed
+layouts and the C2/G8/G11 corrections where stale C++ field names disagreed
+with actual legacy use.
 
 ## Conventions
 
@@ -305,6 +311,22 @@ no blink; 2 — blinking, no color change; 3 — color change with blinking.
 - Legacy implementation: `legacy/db/as_btr.h` (classes Tc2–Tc6, Td03–Td07,
   Tg1–Tg11 map to these files) and `legacy/db/btr.def` (Btrieve record
   definitions).
+
+## Native schema and coordinate notes
+
+- `legacy_records` is the immutable audit layer; typed tables are derived views.
+  Native emulator state lives separately in `tags`, `current_values`, and
+  `archive_values`, so a demo sample never overwrites a historical raw record.
+- C2 offset 17 is the signed 16-bit archive position (`init_arch`/`POS_AR`);
+  offset 19 is the one-byte `alarm`/`c_pos` display mode.
+- G8 bytes 2–3 are KA and the acquisition `Pass` starts at byte 4. G11 bytes
+  2–5 are one tag key, not independent port/comm/chan/sign fields.
+- G11 positions use 640×480 BGI screen coordinates with Y down. Vector slides
+  use their logical dimensions with Y up; the native mapper applies
+  `slideY = slideHeight - scaledBgiY` before constructing indicators.
+- The migration report's `runtime_rows` describes seeded SQLite rows, not
+  native C++ integration. Native integration is covered by `asodu-core-tests`
+  and application-window runtime captures.
 
 ## Porting notes
 

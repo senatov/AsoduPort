@@ -7,18 +7,14 @@
 #include <vector>
 
 #include "emulator.h"
-#include "sld.h"
+#include "mimic_coordinates.h"
+#include "mimic_model.h"
+#include "slide.h"
 
 namespace asodu {
 
-// Animated indicator bound to a tag. Positions are a demo layout;
-// the real ones come from the VS01G11 mimic data sheets
-// (see docs/data-model.md and legacy/data/g11.btr).
-struct LampDef { int channel; int x, y, r; };
-struct BarDef { int channel; int x, y, w, h; }; // x,y = lower-left, slide units
-
-// Mimic diagram view: static AutoCAD SLD background plus animated
-// lamps (discrete tags) and bar charts (analog tags), drawn as braille dots.
+// Mimic diagram view: static vector background plus animated lamps and bars,
+// drawn as braille dots. Indicator geometry is supplied by mimic_model.cpp.
 class TMimicView : public TView {
 public:
     TMimicView(const TRect& bounds, const Slide* slide,

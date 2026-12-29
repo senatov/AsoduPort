@@ -8,3 +8,12 @@
 *.sld binary
 *.prj binary
 *.dsk binary
+*.db binary
+*.db-shm binary
+*.db-wal binary
+*.db-journal binary
+*.png binary
+*.bmp binary
+*.json text eol=lf
+*.svg text eol=lf
+*.sql text eol=lf

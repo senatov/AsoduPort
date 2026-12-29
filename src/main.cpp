@@ -3,13 +3,18 @@
  * Original: Borland C++ / Turbo Vision / BGI / Btrieve, MS-DOS, 1995
  * Original sources: ../legacy (transcoded to UTF-8)
  *
- * Data source: software telemetry emulator (src/emulator.cpp).
+ * Data source: software telemetry emulator (src/emulator.cpp), persisted in
+ * SQLite (src/runtime_repository.cpp); no Btrieve runtime is used.
  * Trends: braille text-mode plots in separate windows (src/graph.cpp).
- * Mimic diagrams: animated AutoCAD SLD background + lamps/bars (src/mimic.cpp).
+ * Mimic diagrams: animated vector JSON background + lamps/bars (src/mimic.cpp).
  * No hardware ADC, no serial ports and no "virtual disk" are required.
  *
  * Usage: asodu [--full]
  *   --full  open the full demo layout (extra trends and mimic diagrams)
+ *
+ * Window geometry and visibility are remembered in ~/.asodu_layout and
+ * restored on the next start. Overlapping is allowed: covered windows keep
+ * animating and can be raised again from the Trends / Mimic / System menus.
  *
  * Layout (wide terminals): values + first mimic in the left column,
  * trends stacked in the middle column, extra mimics in the right column.
@@ -37,18 +42,30 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "database.h"
 #include "emulator.h"
 #include "graph.h"
+#include "legacy_repository.h"
+#include "layout.h"
 #include "mimic.h"
+#include "mimic_coordinates.h"
+#include "mimic_model.h"
+#include "runtime_repository.h"
 
 #ifndef ASODU_DATA_DIR
-#define ASODU_DATA_DIR "legacy/data"
+#define ASODU_DATA_DIR "data/slides"
+#endif
+#ifndef ASODU_DB_PATH
+#define ASODU_DB_PATH "data/asodu.db"
 #endif
 
 const int cmAsoduAbout = 100;
+const int cmValues = 105;
 const int cmTrendBase = 110; // + channel index
 const int cmMimicBase = 130; // + slide index (MEL_01..MEL_05)
 
@@ -65,21 +82,27 @@ struct MimicSlot {
 class TAsoduApp : public TApplication
 {
 public:
-    TAsoduApp( bool fullDemo = false );
+    TAsoduApp( bool fullDemo, asodu::Database& database );
+    void saveLayout() const;
     virtual void handleEvent( TEvent& event );
     virtual void idle();
     static TMenuBar *initMenuBar( TRect );
     static TStatusLine *initStatusLine( TRect );
 
 private:
+    void loadLayout();
+    std::string layoutPath() const;
     void aboutBox();
     void refreshValues();
     void openTrend( int idx );
     void openMimic( int idx );
+    void databaseFailed( const char* operation, const std::string& error );
     TRect trendRect( int idx, short W, short H ) const;
     TRect mimicRect( int idx, short W, short H ) const;
     double elapsed() const;
 
+    asodu::RuntimeRepository runtime_;
+    asodu::LegacyRepository legacy_;
     asodu::TelemetryEmulator emulator_;
     std::vector<TParamText*> rows_;
     std::vector<asodu::TrendBuffer> trends_;
@@ -90,13 +113,25 @@ private:
     double lastUpdate_ = -1.0;
     short valuesRight_ = 54;
     bool fullDemo_ = false;
+    TWindow* valuesWin_ = nullptr;
+    bool databaseErrorReported_ = false;
 };
 
-TAsoduApp::TAsoduApp( bool fullDemo ) :
+void TAsoduApp::databaseFailed( const char* operation, const std::string& error )
+{
+    if( databaseErrorReported_ )
+        return;
+    databaseErrorReported_ = true;
+    std::fprintf( stderr, "SQLite %s: %s\n", operation, error.c_str() );
+}
+
+TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database ) :
     TProgInit( &TAsoduApp::initStatusLine,
                &TAsoduApp::initMenuBar,
                &TAsoduApp::initDeskTop
              ),
+    runtime_( database ),
+    legacy_( database ),
     start_( std::chrono::steady_clock::now() ),
     fullDemo_( fullDemo )
 {
@@ -111,8 +146,10 @@ TAsoduApp::TAsoduApp( bool fullDemo ) :
         valuesW = std::max<short>( 36, W / 2 );
     valuesRight_ = 2 + valuesW;
 
-    TWindow *win = new TWindow( TRect( 2, 1, valuesRight_, std::min<short>( H - 2, 15 ) ),
-                                "Current values (emulated)", wnNoNumber );
+    asodu::TTrendWindow *win = new asodu::TTrendWindow(
+        TRect( 2, 1, valuesRight_, std::min<short>( H - 2, 15 ) ),
+        "Current values (emulated)" );
+    valuesWin_ = win;
     win->insert( new TStaticText( TRect( 2, 1, valuesW - 2, 2 ),
         "TAG    NAME                     VALUE   STATE" ) );
 
@@ -127,6 +164,20 @@ TAsoduApp::TAsoduApp( bool fullDemo ) :
         }
     slots_.resize( count );
     mimicSlots_.resize( slides_.size() );
+
+    std::string dbError;
+    if( !runtime_.seedDemoTags( emulator_.channels(), dbError ) )
+        databaseFailed( "tag initialization", dbError );
+    for( size_t i = 0; i < count; ++i )
+        {
+        std::vector<double> history;
+        dbError.clear();
+        if( runtime_.loadArchive( emulator_.channels()[i].code, 600, history, dbError ) )
+            for( double value : history )
+                trends_[i].add( value );
+        else if( !dbError.empty() )
+            databaseFailed( "archive read", dbError );
+        }
 
     deskTop->insert( win );
 
@@ -145,7 +196,64 @@ TAsoduApp::TAsoduApp( bool fullDemo ) :
         openMimic( 2 );
         }
 
+    loadLayout(); // restore saved geometry and visibility
     refreshValues();
+}
+
+std::string TAsoduApp::layoutPath() const
+{
+    const char *home = std::getenv( "HOME" );
+    return std::string( home ? home : "." ) + "/.asodu_layout";
+}
+
+void TAsoduApp::loadLayout()
+{
+    const auto entries = asodu::LayoutStore( layoutPath() ).load();
+    for( const auto& entry : entries )
+        {
+        if( entry.x1 <= entry.x0 || entry.y1 <= entry.y0 )
+            continue;
+        TWindow *win = nullptr;
+        if( entry.kind == "values" )
+            win = valuesWin_;
+        else if( entry.kind == "trend" && entry.index >= 0 &&
+                 entry.index < (int)slots_.size() )
+            {
+            openTrend( entry.index );
+            win = slots_[entry.index].win;
+            }
+        else if( entry.kind == "mimic" && entry.index >= 0 &&
+                 entry.index < (int)mimicSlots_.size() )
+            {
+            openMimic( entry.index );
+            win = mimicSlots_[entry.index].win;
+            }
+        if( !win )
+            continue;
+        TRect bounds( entry.x0, entry.y0, entry.x1, entry.y1 );
+        win->locate( bounds );
+        if( !entry.visible )
+            win->hide();
+        }
+}
+
+void TAsoduApp::saveLayout() const
+{
+    std::vector<asodu::WindowLayoutEntry> entries;
+    auto append = [&]( const char *kind, int idx, const TWindow *win ) {
+        if( !win )
+            return;
+        const TRect r = win->getBounds();
+        entries.push_back( {kind, idx, r.a.x, r.a.y, r.b.x, r.b.y,
+                            win->getState( sfVisible )} );
+    };
+    append( "values", 0, valuesWin_ );
+    for( size_t i = 0; i < slots_.size(); ++i )
+        append( "trend", (int)i, slots_[i].win );
+    for( size_t i = 0; i < mimicSlots_.size(); ++i )
+        append( "mimic", (int)i, mimicSlots_[i].win );
+    if( !asodu::LayoutStore( layoutPath() ).save( entries ) )
+        std::fprintf( stderr, "Cannot save window layout\n" );
 }
 
 void TAsoduApp::aboutBox()
@@ -157,8 +265,8 @@ void TAsoduApp::aboutBox()
     d->insert( new TStaticText( TRect( 3, 4, 53, 5 ), "Port: C++20 + tvision, macOS Apple Silicon" ) );
     d->insert( new TStaticText( TRect( 3, 6, 53, 7 ), "Data: telemetry emulator (no hardware ADC)" ) );
     d->insert( new TStaticText( TRect( 3, 7, 53, 8 ), "Trends: braille plots in separate windows" ) );
-    d->insert( new TStaticText( TRect( 3, 8, 53, 9 ), "Mimic: animated AutoCAD SLD slides (MEL_01..05)" ) );
-    d->insert( new TStaticText( TRect( 3, 9, 53, 10 ), "Database: SQLite (planned), was Btrieve" ) );
+    d->insert( new TStaticText( TRect( 3, 8, 53, 9 ), "Mimic: animated vector slides (MEL_01..05)" ) );
+    d->insert( new TStaticText( TRect( 3, 9, 53, 10 ), "Database: SQLite (migrated), no Btrieve runtime" ) );
 
     d->insert( new TButton( TRect( 21, 12, 33, 14 ), "OK", cmCancel, bfNormal ) );
 
@@ -172,7 +280,16 @@ void TAsoduApp::handleEvent( TEvent& event )
     if( event.what == evCommand )
         {
         ushort cmd = event.message.command;
-        if( cmd == cmAsoduAbout )
+        if( cmd == cmValues )
+            {
+            if( valuesWin_ )
+                {
+                valuesWin_->show();
+                valuesWin_->select();
+                }
+            clearEvent( event );
+            }
+        else if( cmd == cmAsoduAbout )
             {
             aboutBox();
             clearEvent( event );
@@ -321,7 +438,7 @@ void TAsoduApp::openMimic( int idx )
         }
 
     char file[64];
-    std::snprintf( file, sizeof file, "mel_%02d.sld", idx + 1 );
+    std::snprintf( file, sizeof file, "mel_%02d.json", idx + 1 );
     asodu::Slide& slide = slides_[idx];
     if( slide.width() == 0 )
         {
@@ -344,18 +461,47 @@ void TAsoduApp::openMimic( int idx )
     client.a.x += 1; client.a.y += 1;
     client.b.x -= 1; client.b.y -= 1;
 
-    // Demo layout in slide units. Real element positions come from the
-    // VS01G11 mimic data sheets (docs/data-model.md, legacy/data/g11.btr).
     const int SW = slide.width(), SH = slide.height();
+    // Discrete demo lamps remain explicit fallback indicators; real G11
+    // elements are mapped separately and never silently invented.
     std::vector<asodu::LampDef> lamps = {
         {5, (int)( SW * 0.10 ), (int)( SH * 0.85 ), 14}, // M-101 pump
         {6, (int)( SW * 0.22 ), (int)( SH * 0.85 ), 14}, // M-102 pump
         {7, (int)( SW * 0.34 ), (int)( SH * 0.85 ), 14}, // AL-01 emergency stop
     };
     std::vector<asodu::BarDef> bars;
-    for( int i = 0; i < 5; ++i )
-        bars.push_back( {i, (int)( SW * ( 0.55 + 0.08 * i ) ),
-                         (int)( SH * 0.12 ), 20, (int)( SH * 0.55 )} );
+    bool hasMappedIndicators = false;
+    std::string dbError;
+    const auto slideCode = legacy_.slideCodeForFile( file, dbError );
+    if( !slideCode && !dbError.empty() )
+        databaseFailed( "slide catalog read", dbError );
+    const int code = slideCode.value_or( 8 + idx ); // G4 codes are 8..12.
+    std::vector<asodu::MimicElement> elements;
+    if( !legacy_.loadMimicElements( code, elements, dbError ) )
+        databaseFailed( "mimic read", dbError );
+    else
+        {
+        asodu::MimicIndicators mapped;
+        if( !asodu::mapLegacyMimicElements(
+                elements, emulator_.channels(), legacy_, SW, SH, mapped, dbError ) )
+            databaseFailed( "mimic mapping", dbError );
+        else
+            {
+            hasMappedIndicators = mapped.mappedElements > 0;
+            lamps.insert( lamps.end(), mapped.lamps.begin(), mapped.lamps.end() );
+            bars = std::move( mapped.bars );
+            std::fprintf( stderr, "Mimic %s: mapped=%zu unmapped=%zu invalid=%zu\n",
+                          file, mapped.mappedElements, mapped.unmappedElements,
+                          mapped.invalidElements );
+            }
+        }
+    if( !hasMappedIndicators )
+        {
+        // No mapped G11 elements: retain a useful, explicitly demo fallback.
+        for( int i = 0; i < 5; ++i )
+            bars.push_back( {i, (int)( SW * ( 0.55 + 0.08 * i ) ),
+                             (int)( SH * 0.12 ), 20, (int)( SH * 0.55 )} );
+        }
 
     asodu::TMimicView *view = new asodu::TMimicView(
         client, &slide, &emulator_.channels(), lamps, bars );
@@ -391,6 +537,10 @@ void TAsoduApp::refreshValues()
     emulator_.update( t );
 
     const auto& channels = emulator_.channels();
+    std::string dbError;
+    if( !runtime_.saveChannels( channels, t, dbError ) )
+        databaseFailed( "sample write", dbError );
+
     for( size_t i = 0; i < rows_.size() && i < channels.size(); ++i )
         {
         const asodu::Channel& c = channels[i];
@@ -428,9 +578,11 @@ TMenuBar *TAsoduApp::initMenuBar( TRect r )
 
     return new TMenuBar( r,
       *new TSubMenu( "~S~ystem", kbAltS ) +
+        *new TMenuItem( "~C~urrent values", cmValues, kbNoKey ) +
+         newLine() +
         *new TMenuItem( "~A~bout...", cmAsoduAbout, kbAltA ) +
          newLine() +
-        *new TMenuItem( "E~x~it", cmQuit, cmQuit, hcNoContext, "Alt-X" ) +
+        *new TMenuItem( "E~x~it", cmQuit, kbAltX, hcNoContext, "Alt-X" ) +
       *new TSubMenu( "~T~rends", kbAltT ) +
         *new TMenuItem( "T-101 Reactor temperature", cmTrendBase + 0, kbNoKey ) +
         *new TMenuItem( "P-101 Reactor pressure", cmTrendBase + 1, kbNoKey ) +
@@ -461,8 +613,39 @@ TStatusLine *TAsoduApp::initStatusLine( TRect r )
 
 int main( int argc, char** argv )
 {
-    const bool full = argc > 1 && std::string( argv[1] ) == "--full";
-    TAsoduApp app( full );
+    bool full = false;
+    for( int i = 1; i < argc; ++i )
+        {
+        const std::string argument = argv[i];
+        if( argument == "--full" )
+            full = true;
+        else if( argument == "--help" || argument == "-h" )
+            {
+            std::fprintf( stderr, "Usage: %s [--full]\n", argv[0] );
+            return 0;
+            }
+        else
+            {
+            std::fprintf( stderr, "Unknown argument: %s\nUsage: %s [--full]\n",
+                          argument.c_str(), argv[0] );
+            return 2;
+            }
+        }
+
+    const char* databaseEnvironment = std::getenv( "ASODU_DB" );
+    const std::string databasePath = databaseEnvironment && *databaseEnvironment
+        ? databaseEnvironment : ASODU_DB_PATH;
+    asodu::Database database( databasePath );
+    std::string error;
+    if( !database.open( error ) || !database.ensureRuntimeSchema( error ) )
+        {
+        std::fprintf( stderr, "Cannot open SQLite database %s: %s\n",
+                      databasePath.c_str(), error.c_str() );
+        return 1;
+        }
+
+    TAsoduApp app( full, database );
     app.run();
+    app.saveLayout();
     return 0;
 }

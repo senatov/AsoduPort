@@ -1,0 +1,12 @@
+[package]
+name = "sld2svg"
+version = "0.1.0"
+edition = "2021"
+description = "AutoCAD SLD (level 2) to color SVG and asodu-vector-1 JSON converter"
+
+[[bin]]
+name = "sld2svg"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2

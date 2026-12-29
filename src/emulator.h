@@ -1,22 +1,47 @@
 #pragma once
 
+#include <cmath>
 #include <random>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace asodu {
 
-// One telemetered tag (analog or discrete), modeled after the original
-// data structures VS01G08 (tag passport) and VS01C02 (current values)
-// described in legacy/docs/manual_b.txt.
+// Tag definition used at the composition boundary. Channel itself is the
+// mutable runtime DTO read by views and repositories.
+struct ChannelConfig {
+    std::string code;
+    std::string name;
+    double lowLimit = 0.0;
+    double highLimit = 100.0;
+    bool discrete = false;
+    bool alarmWhenOn = false;
+};
+
 struct Channel {
-    std::string code;         // tag code, e.g. "T-101"
-    std::string name;         // human-readable name
-    double value = 0.0;       // current value, engineering units (0/1 for discrete)
+    explicit Channel(ChannelConfig config)
+        : code(std::move(config.code)),
+          name(std::move(config.name)),
+          lowLimit(config.lowLimit),
+          highLimit(config.highLimit),
+          discrete(config.discrete),
+          alarmWhenOn(config.alarmWhenOn) {
+        if (code.empty() || name.empty())
+            throw std::invalid_argument("channel code and name must be non-empty");
+        if (!std::isfinite(lowLimit) || !std::isfinite(highLimit) ||
+            lowLimit >= highLimit)
+            throw std::invalid_argument("channel limits must be finite and ordered");
+    }
+
+    std::string code;
+    std::string name;
+    double value = 0.0;       // engineering units (0/1 for discrete)
     double lowLimit = 0.0;    // lower setpoint (LRB in the original)
     double highLimit = 100.0; // upper setpoint (HRB in the original)
-    bool discrete = false;    // discrete tag: value is 0 or 1
-    bool alarmWhenOn = false; // discrete tag: ON state means alarm (e.g. emergency stop)
+    bool discrete = false;
+    bool alarmWhenOn = false;
 
     bool alarm() const {
         return discrete ? (alarmWhenOn && value > 0.5)
@@ -24,14 +49,29 @@ struct Channel {
     }
 };
 
-// Software telemetry source. Replaces the hardware ADC / COM-port
-// subsystem of the original (legacy/comm): no ADC hardware, no serial
-// ports and no "virtual disk" are required.
-//
-// Analog signals combine a slow sinusoidal component with fine
-// stochasticity: correlated Ornstein-Uhlenbeck noise, a slow random
-// baseline drift and rare short spikes, so the signal does not look
-// like a perfectly predictable sine wave.
+// Configuration is separate from the mutable stochastic state.
+struct SimParams {
+    double mid = 0.0;
+    double amp = 0.0;
+    double period = 1.0;
+    double phase = 0.0;
+    double noise = 0.0;
+
+    double ouSigma = 0.5;
+    double ouTheta = 1.0;
+    double driftSigma = 0.05;
+    double driftMax = 1.0;
+    double spikeProb = 0.004;
+    double spikeAmp = 0.08;
+};
+
+struct SimState {
+    double ou = 0.0;
+    double drift = 0.0;
+};
+
+// Software telemetry source. Replaces hardware ADC / COM-port acquisition;
+// no ADC hardware, serial ports, virtual disk, or resident DOS service is used.
 class TelemetryEmulator {
 public:
     TelemetryEmulator();
@@ -42,28 +82,13 @@ public:
     const std::vector<Channel>& channels() const { return channels_; }
 
 private:
-    struct Sim {
-        double mid;    // baseline value
-        double amp;    // sine amplitude
-        double period; // oscillation period, seconds
-        double phase;  // phase offset
-        double noise;  // white noise amplitude (fine jitter)
-
-        // Fine stochasticity parameters.
-        double ouSigma = 0.5;   // Ornstein-Uhlenbeck noise intensity
-        double ouTheta = 1.0;   // OU mean-reversion rate
-        double driftSigma = 0.05; // baseline drift intensity
-        double driftMax = 1.0;  // clamp for the baseline drift
-        double spikeProb = 0.004; // probability of a spike per update
-        double spikeAmp = 0.08; // spike amplitude, fraction of the range
-
-        // Stochastic state.
-        double ou = 0.0;    // Ornstein-Uhlenbeck state
-        double drift = 0.0; // baseline drift state
+    struct Simulation {
+        SimParams params;
+        SimState state;
     };
 
     std::vector<Channel> channels_;
-    std::vector<Sim> sims_; // parallel to channels_
+    std::vector<Simulation> simulations_; // same size and order as channels_
 
     double lastT_ = 0.0;
     bool started_ = false;
