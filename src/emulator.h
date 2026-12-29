@@ -1,5 +1,6 @@
 #pragma once
 
+#include <random>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,11 @@ struct Channel {
 // Software telemetry source. Replaces the hardware ADC / COM-port
 // subsystem of the original (legacy/comm): no ADC hardware, no serial
 // ports and no "virtual disk" are required.
+//
+// Analog signals combine a slow sinusoidal component with fine
+// stochasticity: correlated Ornstein-Uhlenbeck noise, a slow random
+// baseline drift and rare short spikes, so the signal does not look
+// like a perfectly predictable sine wave.
 class TelemetryEmulator {
 public:
     TelemetryEmulator();
@@ -41,11 +47,29 @@ private:
         double amp;    // sine amplitude
         double period; // oscillation period, seconds
         double phase;  // phase offset
-        double noise;  // uniform noise amplitude
+        double noise;  // white noise amplitude (fine jitter)
+
+        // Fine stochasticity parameters.
+        double ouSigma = 0.5;   // Ornstein-Uhlenbeck noise intensity
+        double ouTheta = 1.0;   // OU mean-reversion rate
+        double driftSigma = 0.05; // baseline drift intensity
+        double driftMax = 1.0;  // clamp for the baseline drift
+        double spikeProb = 0.004; // probability of a spike per update
+        double spikeAmp = 0.08; // spike amplitude, fraction of the range
+
+        // Stochastic state.
+        double ou = 0.0;    // Ornstein-Uhlenbeck state
+        double drift = 0.0; // baseline drift state
     };
 
     std::vector<Channel> channels_;
-    std::vector<Sim> sims_; // parallel to channels_ for analog tags
+    std::vector<Sim> sims_; // parallel to channels_
+
+    double lastT_ = 0.0;
+    bool started_ = false;
+    std::mt19937 rng_{std::random_device{}()};
+    std::normal_distribution<double> norm_{0.0, 1.0};
+    std::uniform_real_distribution<double> uni_{0.0, 1.0};
 };
 
 } // namespace asodu

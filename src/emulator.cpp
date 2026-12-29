@@ -1,7 +1,7 @@
 #include "emulator.h"
 
+#include <algorithm>
 #include <cmath>
-#include <random>
 
 namespace asodu {
 
@@ -19,11 +19,11 @@ TelemetryEmulator::TelemetryEmulator() {
         Sim sim;
     };
     const AnalogDef analogs[] = {
-        {"T-101", "Reactor temperature", 60.0, 85.0, {75.0, 12.0, 20.0, 0.0, 0.6}},
-        {"P-101", "Reactor pressure",     3.0,  5.5, {4.2, 0.8, 13.0, 1.0, 0.05}},
-        {"F-101", "Feed flow",           80.0, 160.0, {120.0, 25.0, 17.0, 2.0, 1.5}},
-        {"L-101", "Tank level",          40.0, 80.0, {65.0, 20.0, 29.0, 0.5, 1.0}},
-        {"V-101", "Pump vibration",       0.0,  4.0, {2.5, 1.0, 7.0, 3.0, 0.15}},
+        {"T-101", "Reactor temperature", 60.0, 85.0, {75.0, 12.0, 20.0, 0.0, 0.9}},
+        {"P-101", "Reactor pressure",     3.0,  5.5, {4.2, 0.8, 13.0, 1.0, 0.06}},
+        {"F-101", "Feed flow",           80.0, 160.0, {120.0, 25.0, 17.0, 2.0, 2.0}},
+        {"L-101", "Tank level",          40.0, 80.0, {65.0, 20.0, 29.0, 0.5, 1.3}},
+        {"V-101", "Pump vibration",       0.0,  4.0, {2.5, 1.0, 7.0, 3.0, 0.20}},
     };
     for (const auto& a : analogs) {
         Channel c;
@@ -34,6 +34,19 @@ TelemetryEmulator::TelemetryEmulator() {
         channels_.push_back(c);
         sims_.push_back(a.sim);
     }
+
+    // Fine stochasticity tuning (indexes match the analog table above):
+    // OU noise, baseline drift and rare spikes per tag.
+    sims_[0].ouSigma = 0.8;  sims_[0].ouTheta = 1.2; sims_[0].driftSigma = 0.05;  sims_[0].driftMax = 2.5;
+    sims_[0].spikeProb = 0.004; sims_[0].spikeAmp = 0.08; // T-101
+    sims_[1].ouSigma = 0.06; sims_[1].ouTheta = 1.5; sims_[1].driftSigma = 0.004; sims_[1].driftMax = 0.25;
+    sims_[1].spikeProb = 0.003; sims_[1].spikeAmp = 0.10; // P-101
+    sims_[2].ouSigma = 2.5;  sims_[2].ouTheta = 1.0; sims_[2].driftSigma = 0.15;  sims_[2].driftMax = 8.0;
+    sims_[2].spikeProb = 0.004; sims_[2].spikeAmp = 0.07; // F-101
+    sims_[3].ouSigma = 1.2;  sims_[3].ouTheta = 0.8; sims_[3].driftSigma = 0.08;  sims_[3].driftMax = 4.0;
+    sims_[3].spikeProb = 0.003; sims_[3].spikeAmp = 0.06; // L-101
+    sims_[4].ouSigma = 0.25; sims_[4].ouTheta = 2.0; sims_[4].driftSigma = 0.02;  sims_[4].driftMax = 0.4;
+    sims_[4].spikeProb = 0.006; sims_[4].spikeAmp = 0.12; // V-101
 
     // Discrete tags.
     Channel pump1;
@@ -60,16 +73,35 @@ TelemetryEmulator::TelemetryEmulator() {
 }
 
 void TelemetryEmulator::update(double t) {
-    static std::mt19937 rng{std::random_device{}()};
-    std::uniform_real_distribution<double> noise(-1.0, 1.0);
+    double dt = started_ ? std::max(0.0, std::min(t - lastT_, 1.0)) : 0.0;
+    lastT_ = t;
+    started_ = true;
+    const double sq = std::sqrt(dt);
 
     for (size_t i = 0; i < channels_.size(); ++i) {
         Channel& c = channels_[i];
-        const Sim& s = sims_[i];
+        Sim& s = sims_[i];
         if (!c.discrete) {
-            c.value = s.mid
-                    + s.amp * std::sin(2.0 * kPi * t / s.period + s.phase)
-                    + s.noise * noise(rng);
+            // Correlated noise: Ornstein-Uhlenbeck (mean-reverting) process.
+            s.ou += -s.ouTheta * s.ou * dt + s.ouSigma * sq * norm_(rng_);
+
+            // Slow random walk of the baseline, clamped to driftMax.
+            s.drift += s.driftSigma * sq * norm_(rng_);
+            const double range = c.highLimit - c.lowLimit;
+            const double dmax = s.driftMax > 0 ? s.driftMax : range * 0.1;
+            s.drift = std::max(-dmax, std::min(dmax, s.drift));
+
+            double v = s.mid + s.drift
+                     + s.amp * std::sin(2.0 * kPi * t / s.period + s.phase)
+                     + s.ou
+                     + s.noise * (2.0 * uni_(rng_) - 1.0); // fine white jitter
+
+            // Rare short spikes (sensor glitches).
+            if (uni_(rng_) < s.spikeProb) {
+                const double sign = uni_(rng_) < 0.5 ? -1.0 : 1.0;
+                v += sign * s.spikeAmp * range * (0.3 + 0.7 * uni_(rng_));
+            }
+            c.value = v;
         } else if (c.alarmWhenOn) {
             // Short alarm pulse at the start of every period.
             c.value = (std::fmod(t, s.period) < 1.5) ? 1.0 : 0.0;

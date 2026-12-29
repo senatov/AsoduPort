@@ -21,8 +21,12 @@ Curves fill from the right as samples arrive (two samples per second).
 
 ![ASODU native demo: current values panel and braille trend windows](docs/img/demo-trends.png)
 
-The screenshot is captured from the application window only
-(`docs/img/demo-trends.png`).
+After a few minutes of running, the trend windows fill with history:
+
+![ASODU native demo: trend windows filled with history](docs/img/demo-trends-full.png)
+
+Both screenshots are captured from the application window only
+(`docs/img/`).
 
 ## Repository layout
 
@@ -47,6 +51,7 @@ The screenshot is captured from the application window only
   - `legacy/bin/` — `beta.exe`, `btrieve.exe`, `swapecho.com`, `egavga.obj`, `rlit.chr`
   - `legacy/data/` — Btrieve databases (`.btr`, `.pre`) and AutoCAD mimic slides (`.sld`)
 - `docs/img/` — demo screenshots
+- `docs/data-model.md` — database structures reference (from `manual_b.txt`)
 - `CMakeLists.txt` — single build config; tvision is fetched via FetchContent
   (pinned to commit `a098e9a`)
 
@@ -91,7 +96,8 @@ through a resident requester (`BTRIEVE.EXE`, interrupt INT 2Fh, function AB00h
 
 The port replaces the database layer with **SQLite** — an embedded DBMS with
 no resident components or external processes. Data structures are described in
-`legacy/docs/manual_b.txt`:
+[docs/data-model.md](docs/data-model.md) (original text:
+`legacy/docs/manual_b.txt`):
 
 - VS01D* dictionaries (shops, units, variables, panels, devices);
 - VS01G* reference tables (shifts, windows, panels, analog/discrete/computed
