@@ -83,12 +83,25 @@ Btrieve — это **не объектная**, а запись-ориентир
 ## Справочно: запуск оригинала в эмуляторе
 
 Установлен DOSBox Staging (`brew install --cask dosbox-staging-app`).
-Оригинал хранится плоской копией в `~/Downloads/Asodu` и требует резидентный
-Btrieve, поэтому запуск такой (CP866 и русская раскладка для кириллицы):
+Запуск **проверен: оригинал работает**, включая резидентный Btrieve.
+Условия, выясненные опытным путём:
+
+- русская кодовая страница: `--set country=7 --set "keyboard_layout=ru 866"`
+  (настройки `codepage`/`keyboardlayout` в версии 0.83 не существует,
+  кодовая страница задаётся через `keyboard_layout`);
+- первый параметр `beta.exe` — имя **существующего** диска под рабочие файлы
+  («виртуальный диск», >290 КБ; программа создаёт на нём базы C2…C6, D03…);
+- перед запуском загружается резидент `btrieve.exe`.
 
 ```bash
+mkdir -p /tmp/asodu_vdisk    # «виртуальный диск» под рабочие базы
 "/Applications/DOSBox Staging.app/Contents/MacOS/dosbox" \
-  -c "mount c /Users/senat/Downloads/Asodu" -c "c:" \
-  -c "btrieve.exe" -c "beta.exe" \
-  --set codepage=866 --set keyboardlayout=ru
+  --set country=7 --set "keyboard_layout=ru 866" \
+  -c "mount c /Users/senat/Downloads/Asodu" \
+  -c "mount d /tmp/asodu_vdisk" \
+  -c "c:" -c "btrieve.exe" -c "beta.exe D:"
 ```
+
+Управление: F10 — меню, Esc — закрыть панель, Alt-X — выход,
+Ctrl+F10 — освободить захваченную мышь.
+Версия оригинала: ASODU SYSTEM V 1.9, CSNT Moscow 1992–1995.
