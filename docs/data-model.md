@@ -1,10 +1,9 @@
-# Data Model
 # ASODU data model
 
 Reference of the ASODU database structures, reorganized for porters.
 Source: [`legacy/docs/manual_b.txt`](../legacy/docs/manual_b.txt) — the original
 1995 manual, transcoded to UTF-8 and translated to English.
-Target of the native port: **SQLite schema version 2**. Typed tables are
+Target of the native port: **SQLite schema version 3**. Typed tables are
 combined with `legacy_records`, which preserves every source BLOB and SHA-256.
 The historical Btrieve declarations remain as reference, but binary
 `.btr/.pre` files are not included; migration starts from an authoritative
@@ -82,8 +81,8 @@ with actual legacy use.
 |---|---|---|---|
 | days | int | 2 | Number of days of data retention |
 | shifts | int | 2 | Number of shifts |
-| s_b_m[5] | int | 2 | Reserved |
-| s_t_m[5] | int | 2 | Reserved |
+| s_b_m[5] | int | 2 | Shift start, minutes after midnight |
+| s_t_m[5] | int | 2 | Shift end, minutes after midnight |
 | h-b[5] | int | 2 | Shift start hours |
 | m_b[5] | int | 2 | Shift start minutes |
 | h_t[5] | int | 2 | Shift end hours |
@@ -167,9 +166,11 @@ Note: when `LG_N = 0`, the variable is discrete.
 | C_AR_MX | N | 2 | Archiving multiplicity |
 | DP_AR | N | 2 | Archive depth |
 
-`SIGN` bits (VS01G08): 0 — on/off; 1 — correction required; 2 — signaling
-required; 3 — logging required; 4 — rate monitoring required; 5 — archiving
-required.
+`SIGN` bits (VS01G08) are documented by the original manual as on/off,
+correction, signaling, logging, rate monitoring, and archiving flags. The
+native processing path uses the masks actually observed in `as_acp.cpp`:
+`0x80` connected/enabled and `0x04` archive; other bits remain audit data rather
+than being silently reinterpreted.
 
 ### VS01G09 — discrete variable data sheets
 
@@ -192,9 +193,10 @@ Empty in the original (table header only) — the structure was not filled in.
 | C_AR_MX | N | 2 | Archiving multiplicity |
 | DP_AR | N | 2 | Archive depth |
 
-`SIGN` bits (VS01G10): 0 — on/off; 1 — subject to averaging (yes/no);
-2 — signaling required; 3 — logging required; 4 — subject to integration
-(yes/no); 5 — archiving required.
+`SIGN` masks used by the native G10 reader are `0x80` connected/enabled,
+`0x40` averaging, `0x08` integration, and `0x04` archive. If both `0x40` and
+`0x08` are present, averaging takes precedence, matching `Integrate()` in
+`as_acp.cpp`.
 
 ### VS01G11 — mimic diagram data sheets
 
@@ -317,6 +319,23 @@ no blink; 2 — blinking, no color change; 3 — color change with blinking.
 - `legacy_records` is the immutable audit layer; typed tables are derived views.
   Native emulator state lives separately in `tags`, `current_values`, and
   `archive_values`, so a demo sample never overwrites a historical raw record.
+- Schema v3 adds `processing_profiles` (G8 coefficients, nullable active
+  setpoints, legacy values/configured flags), `computed_profiles` (G10 base,
+  mode, flags and counters), `processing_samples` (raw/filtered/engineering
+  values and alarm bits), `shift_schedule`, `processing_settings`, and
+  `shift_reports` (full date, shift, value, sample count, UTC period bounds).
+- `DemoRuntime` is the only composition path for both front ends: emulator raw
+  counts → `ProcessingEngine` → channels/alarms → `ComputedEngine` and
+  `ShiftReportService` → repositories. Views consume DTOs and contain no SQL.
+  G10/shift accumulation uses a fixed 0.5-second tick, independent of SDL FPS.
+- G8 scaling preserves the linear `hbk != 0` branch and the polynomial plus
+  `bke*sqrt(F)` branch, the lower `lbk` clamp, and explicit zero-span,
+  negative-square-root, and non-finite errors. Active NULL limits are unset;
+  legacy zero/configuration flags are not silently promoted to active alarms.
+- G10 integration adds `baseValue*deltaSeconds/3600`; averaging wins over
+  integration when both flags are set. Shift reports finalize on G1 schedule
+  transitions, upsert by report/date/shift, and prune by retention. C6 imports
+  use an explicit two-digit-year pivot and `sample_count=0` for unknown counts.
 - C2 offset 17 is the signed 16-bit archive position (`init_arch`/`POS_AR`);
   offset 19 is the one-byte `alarm`/`c_pos` display mode.
 - G8 bytes 2–3 are KA and the acquisition `Pass` starts at byte 4. G11 bytes
@@ -336,5 +355,7 @@ no blink; 2 — blinking, no color change; 3 — color change with blinking.
 - `C` fields are fixed-length CP866 strings → `std::string` (UTF-8) in the
   port; convert encoding during migration.
 - `ALARM` display modes map to modern UI state (normal / colored / blinking).
+- Emulator `SimParams` are raw ADC counts; engineering units exist only after
+  the G8 processing profile has been applied.
 - Empty tables (VS01G09, VS01G12, the second VS01G11) were not used in the
   original — keep them optional in the SQLite schema.

@@ -1,6 +1,6 @@
 {
-  "schema_version": 2,
-  "generated_at": "2026-12-29T09:36:54.021317+00:00",
+  "schema_version": 3,
+  "generated_at": "2026-12-29T10:15:59.896055+00:00",
   "export_format": "Novell BUTIL 5.12 -SAVE (decimal length + raw record + CRLF + 0x1a)",
   "demo_enabled": true,
   "total_records": 5101,
@@ -177,9 +177,14 @@
     }
   ],
   "runtime_rows": {
-    "tags": 8,
-    "current_values": 5,
-    "archive_values": 1000
+    "tags": 9,
+    "current_values": 6,
+    "archive_values": 1200,
+    "processing_profiles": 6,
+    "computed_profiles": 5,
+    "processing_samples": 0,
+    "shift_schedule": 5,
+    "shift_reports": 52
   },
   "notes": [
     "All source records are preserved in legacy_records with SHA-256 hashes.",
@@ -188,6 +193,9 @@
     "G8 bytes 2..3 are KA; acquisition Pass starts at byte 4.",
     "G11 bytes 2..5 are one tag key, not independent I/O fields.",
     "C2 offset 17 is the 16-bit archive position; offset 19 is ALARM/display mode.",
-    "runtime_rows describes seeded SQLite rows, not native C++ runtime verification."
+    "runtime_rows describes seeded SQLite rows, not native C++ runtime verification.",
+    "Schema v3 adds editable G8/G10 processing profiles, samples and shift reports.",
+    "Active demo setpoints are nullable and separate from legacy zero/audit fields.",
+    "C6 years use a documented pivot; imported reports have sample_count=0 (unknown)."
   ]
 }

@@ -7,17 +7,20 @@
 - **`asodu-vector-1` JSON** is the native C++ runtime format in `data/slides/`.
 - **SVG** is the generated documentation/vector interchange representation in
   `data/slides/` and `docs/img/slides/`.
+- **`asodu-animations-1` JSON** is the separate GPUI demo-motion contract in
+  `data/animations.json`; it does not alter the canonical vector drawings.
 
 The native applications do not read SLD and do not require AutoCAD, BGI, or a
-DOS graphics driver.
+DOS graphics driver. GPUI is the primary renderer; SDL is an auxiliary
+comparison frontend.
 
 ## Conversion
 
 The dependency-free Rust converter is built as part of the common CMake build:
 
 ```bash
-cargo build --release --manifest-path tools/sld2svg/Cargo.toml
-tools/sld2svg/target/release/sld2svg \
+rustup run 1.101.0 cargo build --release -p sld2svg
+./target/release/sld2svg \
   legacy/data/mel_01.sld \
   data/slides/mel_01.svg \
   data/slides/mel_01.json
@@ -65,6 +68,13 @@ Rules enforced by `src/slide.cpp`:
   rejected.
 - Nesting is bounded to avoid unbounded recursive parser input.
 
+The GPUI loader independently enforces the same format, dimensions, and
+`0..255` color range, rejects unknown object fields and trailing JSON, requires
+non-empty geometry, and rejects polygons with fewer than two points. The
+auxiliary C++ loader is currently more lenient about unknown fields and
+empty/degenerate geometry; aligning those malformed-input rules remains future
+work. Canonical assets pass both loaders.
+
 `Slide::load()` parses into a temporary value and assigns it only after the
 whole document succeeds. A failed load therefore leaves the previously loaded
 slide unchanged.
@@ -89,8 +99,83 @@ malformed and trailing JSON cannot partially replace a loaded slide.
 
 ## Presentation
 
-SVG and SDL use the warm old-paper background `#F2E8D5` (`rgb(242,232,213)`).
-The original BGI hue indexes and palette remaps are retained where practical;
-light neutral ink is darkened for readability on paper. Animated signal colors
-are semantic renderer colors, not additional colors claimed to exist in the
-original SLD records.
+SVG, SDL, and GPUI use the warm old-paper background `#F2E8D5`
+(`rgb(242,232,213)`). The original BGI hue indexes and palette remaps are
+retained where practical; light neutral ink is darkened for readability on
+paper. Animated signal colors are semantic renderer colors, not additional
+colors claimed to exist in the original SLD records.
+
+## Demo animation overlay format
+
+`data/animations.json` has format `asodu-animations-1` and one entry per
+canonical slide, in `mel_01.json` through `mel_05.json` order. Unknown fields,
+unknown tag codes, non-discrete gates, invalid ranges, out-of-bounds geometry,
+and invalid dynamics are rejected before the application starts.
+
+```json
+{
+  "format": "asodu-animations-1",
+  "slides": [
+    {
+      "slide": "mel_04.json",
+      "flows": [
+        {
+          "channel": "F-101",
+          "gate": "M-101",
+          "points": [[142.0, 150.5], [281.0, 150.5]],
+          "speed": 36.0,
+          "particles": 5,
+          "phase": 0.2,
+          "range": [0.0, 160.0]
+        }
+      ],
+      "levels": [
+        {
+          "channel": "L-101",
+          "rect": [73, 59, 75, 30],
+          "range": [0.0, 100.0],
+          "shape": "horizontal_capsule"
+        }
+      ],
+      "rotors": [],
+      "bubbles": []
+    }
+  ]
+}
+```
+
+Coordinates are slide-local and **Y grows upward**, exactly as in
+`asodu-vector-1`; no second G11 vertical flip is applied. `rect` is
+`[x, y, width, height]` in lower-left-based coordinates. Flow points may be
+fractional and follow reviewed pipe centerlines and arrow directions.
+
+The overlay types have separate responsibilities:
+
+- `flows`: polyline particles with a tag range, optional discrete gate, speed,
+  particle count, and initial phase. Only reviewed feed paths are assigned to
+  `F-101`; arbitrary red pipes are not generic flow evidence.
+- `levels`: one explicitly assigned region per slide with a physical demo
+  range. `rectangle` uses a contained rectangle; `horizontal_capsule` computes
+  scanline cross-sections so every fill point stays inside the rounded body.
+- `rotors`: discrete run channel/gate, center, radius, blade count, speed, and
+  phase. Optional `vibration` has its own tag and range and controls only small
+  amplitude; it does not redefine vibration as rotational speed.
+- `bubbles`: explicit synthetic absorption-column overlays with tag range,
+  gate, count, speed, radius, and phase. They are not claimed as historical DOS
+  behavior or acquired legacy tags.
+
+`SlideMotionState` integrates flow distance, rotor angle, and bubble travel
+using `dt * calibrated_rate`. Tag noise therefore cannot multiply absolute
+time and jump a particle to a new position. Missing/invalid channels and the
+`AL-01` emergency loop stop phase advancement and the overlay render clock;
+levels, bubbles, rotors, and flow render the last valid cached snapshot.
+Native polling/persistence errors also suspend the motion tick until a valid
+snapshot returns, without a recovery time jump. G11 alarm-lamp blinking is
+separate authoritative indication. The approximately
+60 Hz motion tick is independent of the 10 Hz telemetry poll and 2 Hz
+persistence rate.
+
+The overlay renderer draws levels, bubbles, and rotors below static vector
+lines, and flow particles above pipes. Existing and reserved G11 indicator
+rectangles are avoided. These rules make the new presentation safe without
+misrepresenting it as authoritative legacy acquisition.

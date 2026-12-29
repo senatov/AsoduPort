@@ -20,18 +20,14 @@
 #include <vector>
 
 #include "../database.h"
-#include "../emulator.h"
+#include "../demo_runtime.h"
 #include "../legacy_repository.h"
 #include "../mimic_model.h"
-#include "../runtime_repository.h"
 #include "../slide.h"
 #include "mimic_renderer.h"
 
 #ifndef ASODU_DATA_DIR
 #define ASODU_DATA_DIR "data/slides"
-#endif
-#ifndef ASODU_DB_PATH
-#define ASODU_DB_PATH "data/asodu.db"
 #endif
 
 namespace {
@@ -113,13 +109,25 @@ int main(int argc, char** argv) {
     }
 
     const char* databaseEnvironment = std::getenv("ASODU_DB");
-    const std::string databasePath = databaseEnvironment && *databaseEnvironment
-        ? databaseEnvironment : ASODU_DB_PATH;
+    if (!databaseEnvironment || !*databaseEnvironment) {
+        std::fprintf(stderr,
+            "ASODU_DB must name a writable database copy; the canonical data/asodu.db is read-only input.\n"
+            "Example: cp data/asodu.db /tmp/asodu.db && ASODU_DB=/tmp/asodu.db %s --slide 1\n",
+            argv[0]);
+        return 2;
+    }
+    const std::string databasePath = databaseEnvironment;
     asodu::Database database(databasePath);
     std::string databaseError;
     if (!database.open(databaseError) || !database.ensureRuntimeSchema(databaseError)) {
         std::fprintf(stderr, "Cannot open SQLite database %s: %s\n",
                      databasePath.c_str(), databaseError.c_str());
+        return 1;
+    }
+    asodu::DemoRuntime demo(database);
+    if (!demo.initialize(databaseError)) {
+        std::fprintf(stderr, "Cannot initialize processing runtime: %s\n",
+                     databaseError.c_str());
         return 1;
     }
 
@@ -149,11 +157,7 @@ int main(int argc, char** argv) {
     if (SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND) != 0)
         std::fprintf(stderr, "SDL_SetRenderDrawBlendMode: %s\n", SDL_GetError());
 
-    asodu::TelemetryEmulator emulator;
-    asodu::RuntimeRepository runtime(database);
     asodu::LegacyRepository legacy(database);
-    if (!runtime.seedDemoTags(emulator.channels(), databaseError))
-        std::fprintf(stderr, "SQLite tag initialization: %s\n", databaseError.c_str());
 
     std::array<asodu::Slide, 5> slides;
     std::array<asodu::MimicIndicators, 5> mimicIndicators;
@@ -179,7 +183,7 @@ int main(int argc, char** argv) {
             return true; // Keep the static vector slide usable without G11 data.
         }
         if (!asodu::mapLegacyMimicElements(
-                elements, emulator.channels(), legacy, slides[idx].width(),
+                elements, demo.channels(), legacy, slides[idx].width(),
                 slides[idx].height(), mimicIndicators[idx], databaseError)) {
             std::fprintf(stderr, "SQLite mimic mapping: %s\n", databaseError.c_str());
             return true;
@@ -222,11 +226,17 @@ int main(int argc, char** argv) {
 
         const double t = std::chrono::duration<double>(
             std::chrono::steady_clock::now() - start).count();
-        emulator.update(t);
-        const auto& channels = emulator.channels();
+        if (!demo.advance(t, databaseError)) {
+            std::fprintf(stderr, "Processing update: %s\n", databaseError.c_str());
+            exitCode = 1;
+            running = false;
+            continue;
+        }
+        const auto& channels = demo.channels();
         if (t - lastDatabaseSave >= 0.5) {
             lastDatabaseSave = t;
-            if (runtime.saveChannels(channels, t, databaseError)) {
+            databaseError.clear();
+            if (demo.persist(t, databaseError)) {
                 databaseSaveFailed = false;
             } else {
                 if (!databaseSaveFailed)
@@ -243,15 +253,17 @@ int main(int argc, char** argv) {
         SDL_RenderPresent(ren);
 
         if (static_cast<int>(t * 2) != static_cast<int>((t - 0.016) * 2)) {
-            char title[256];
+            // Index order is the explicit TelemetryEmulator view contract
+            // (six analog tags followed by three discrete tags).
+            char title[512];
             std::snprintf(title, sizeof title,
-                "ASODU Mimic — %s   T-101 %.1f  P-101 %.2f  F-101 %.1f  L-101 %.1f  V-101 %.2f   M-101 %s  M-102 %s  AL-01 %s",
+                "ASODU Mimic — %s   T-101 %.1f  P-101 %.2f  F-101 %.1f  L-101 %.1f  V-101 %.2f  X-101 %.1f   M-101 %s  M-102 %s  AL-01 %s",
                 slide.name().c_str(),
                 channels[0].value, channels[1].value, channels[2].value,
-                channels[3].value, channels[4].value,
-                channels[5].value > 0.5 ? "ON" : "OFF",
+                channels[3].value, channels[4].value, channels[5].value,
                 channels[6].value > 0.5 ? "ON" : "OFF",
-                channels[7].value > 0.5 ? "ON" : "OFF");
+                channels[7].value > 0.5 ? "ON" : "OFF",
+                channels[8].value > 0.5 ? "ON" : "OFF");
             SDL_SetWindowTitle(win, title);
         }
 

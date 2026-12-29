@@ -48,24 +48,24 @@
 #include <vector>
 
 #include "database.h"
-#include "emulator.h"
+#include "demo_runtime.h"
+#include "channel.h"
 #include "graph.h"
 #include "legacy_repository.h"
 #include "layout.h"
 #include "mimic.h"
 #include "mimic_coordinates.h"
 #include "mimic_model.h"
+#include "processing_view.h"
 #include "runtime_repository.h"
 
 #ifndef ASODU_DATA_DIR
 #define ASODU_DATA_DIR "data/slides"
 #endif
-#ifndef ASODU_DB_PATH
-#define ASODU_DB_PATH "data/asodu.db"
-#endif
 
 const int cmAsoduAbout = 100;
 const int cmValues = 105;
+const int cmProcessing = 106;
 const int cmTrendBase = 110; // + channel index
 const int cmMimicBase = 130; // + slide index (MEL_01..MEL_05)
 
@@ -82,7 +82,8 @@ struct MimicSlot {
 class TAsoduApp : public TApplication
 {
 public:
-    TAsoduApp( bool fullDemo, asodu::Database& database );
+    TAsoduApp( bool fullDemo, asodu::Database& database,
+               asodu::DemoRuntime& demo );
     void saveLayout() const;
     virtual void handleEvent( TEvent& event );
     virtual void idle();
@@ -96,14 +97,16 @@ private:
     void refreshValues();
     void openTrend( int idx );
     void openMimic( int idx );
+    void openProcessing();
     void databaseFailed( const char* operation, const std::string& error );
     TRect trendRect( int idx, short W, short H ) const;
     TRect mimicRect( int idx, short W, short H ) const;
+    TRect processingRect( short W, short H ) const;
     double elapsed() const;
 
-    asodu::RuntimeRepository runtime_;
+    asodu::DemoRuntime& demo_;
+    asodu::RuntimeRepository& runtime_;
     asodu::LegacyRepository legacy_;
-    asodu::TelemetryEmulator emulator_;
     std::vector<TParamText*> rows_;
     std::vector<asodu::TrendBuffer> trends_;
     std::vector<TrendSlot> slots_;
@@ -114,6 +117,9 @@ private:
     short valuesRight_ = 54;
     bool fullDemo_ = false;
     TWindow* valuesWin_ = nullptr;
+    asodu::ProcessingSnapshot processingSnapshot_;
+    asodu::TTrendWindow* processingWin_ = nullptr;
+    asodu::TProcessingView* processingView_ = nullptr;
     bool databaseErrorReported_ = false;
 };
 
@@ -125,12 +131,14 @@ void TAsoduApp::databaseFailed( const char* operation, const std::string& error 
     std::fprintf( stderr, "SQLite %s: %s\n", operation, error.c_str() );
 }
 
-TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database ) :
+TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database,
+                      asodu::DemoRuntime& demo ) :
     TProgInit( &TAsoduApp::initStatusLine,
                &TAsoduApp::initMenuBar,
                &TAsoduApp::initDeskTop
              ),
-    runtime_( database ),
+    demo_( demo ),
+    runtime_( demo_.runtimeRepository() ),
     legacy_( database ),
     start_( std::chrono::steady_clock::now() ),
     fullDemo_( fullDemo )
@@ -140,6 +148,7 @@ TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database ) :
     short H = d.b.y - d.a.y;
     if( W <= 0 ) W = 80;
     if( H <= 0 ) H = 25;
+    processingSnapshot_ = demo_.snapshot();
 
     short valuesW = 52;
     if( W < 100 )
@@ -153,7 +162,7 @@ TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database ) :
     win->insert( new TStaticText( TRect( 2, 1, valuesW - 2, 2 ),
         "TAG    NAME                     VALUE   STATE" ) );
 
-    const size_t count = emulator_.channels().size();
+    const size_t count = demo_.channels().size();
     for( size_t i = 0; i < count; ++i )
         {
         TParamText *row = new TParamText(
@@ -166,13 +175,11 @@ TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database ) :
     mimicSlots_.resize( slides_.size() );
 
     std::string dbError;
-    if( !runtime_.seedDemoTags( emulator_.channels(), dbError ) )
-        databaseFailed( "tag initialization", dbError );
     for( size_t i = 0; i < count; ++i )
         {
         std::vector<double> history;
         dbError.clear();
-        if( runtime_.loadArchive( emulator_.channels()[i].code, 600, history, dbError ) )
+        if( runtime_.loadArchive( demo_.channels()[i].code, 600, history, dbError ) )
             for( double value : history )
                 trends_[i].add( value );
         else if( !dbError.empty() )
@@ -191,9 +198,10 @@ TAsoduApp::TAsoduApp( bool fullDemo, asodu::Database& database ) :
         {
         openTrend( 2 );
         openTrend( 3 );
-        openTrend( 5 ); // discrete pump: square wave
+        openTrend( 6 ); // discrete pump: square wave
         openMimic( 1 );
         openMimic( 2 );
+        openProcessing();
         }
 
     loadLayout(); // restore saved geometry and visibility
@@ -216,6 +224,11 @@ void TAsoduApp::loadLayout()
         TWindow *win = nullptr;
         if( entry.kind == "values" )
             win = valuesWin_;
+        else if( entry.kind == "processing" )
+            {
+            openProcessing();
+            win = processingWin_;
+            }
         else if( entry.kind == "trend" && entry.index >= 0 &&
                  entry.index < (int)slots_.size() )
             {
@@ -248,6 +261,7 @@ void TAsoduApp::saveLayout() const
                             win->getState( sfVisible )} );
     };
     append( "values", 0, valuesWin_ );
+    append( "processing", 0, processingWin_ );
     for( size_t i = 0; i < slots_.size(); ++i )
         append( "trend", (int)i, slots_[i].win );
     for( size_t i = 0; i < mimicSlots_.size(); ++i )
@@ -266,7 +280,8 @@ void TAsoduApp::aboutBox()
     d->insert( new TStaticText( TRect( 3, 6, 53, 7 ), "Data: telemetry emulator (no hardware ADC)" ) );
     d->insert( new TStaticText( TRect( 3, 7, 53, 8 ), "Trends: braille plots in separate windows" ) );
     d->insert( new TStaticText( TRect( 3, 8, 53, 9 ), "Mimic: animated vector slides (MEL_01..05)" ) );
-    d->insert( new TStaticText( TRect( 3, 9, 53, 10 ), "Database: SQLite (migrated), no Btrieve runtime" ) );
+    d->insert( new TStaticText( TRect( 3, 9, 53, 10 ), "Database: SQLite v3 (migrated), no Btrieve runtime" ) );
+    d->insert( new TStaticText( TRect( 3, 10, 53, 11 ), "Processing: G8 scaling, setpoints, G10 reports" ) );
 
     d->insert( new TButton( TRect( 21, 12, 33, 14 ), "OK", cmCancel, bfNormal ) );
 
@@ -286,6 +301,16 @@ void TAsoduApp::handleEvent( TEvent& event )
                 {
                 valuesWin_->show();
                 valuesWin_->select();
+                }
+            clearEvent( event );
+            }
+        else if( cmd == cmProcessing )
+            {
+            openProcessing();
+            if( processingWin_ )
+                {
+                processingWin_->show();
+                processingWin_->select();
                 }
             clearEvent( event );
             }
@@ -310,7 +335,7 @@ void TAsoduApp::handleEvent( TEvent& event )
 TRect TAsoduApp::trendRect( int idx, short W, short H ) const
 {
     // Slot order in the stacked trend column.
-    static const int order[5] = {0, 1, 2, 3, 5};
+    static const int order[5] = {0, 1, 2, 3, 6};
     int pos = -1;
     for( int i = 0; i < 5; ++i )
         if( order[i] == idx )
@@ -386,6 +411,26 @@ TRect TAsoduApp::mimicRect( int idx, short W, short H ) const
     return r;
 }
 
+TRect TAsoduApp::processingRect( short W, short H ) const
+{
+    if( W < 32 || H < 14 )
+        return TRect( 0, 0, 0, 0 );
+    const short width = std::min<short>( 78, W - 4 );
+    const short height = std::min<short>( 22, H - 4 );
+    short x = std::max<short>( 2, valuesRight_ + 2 );
+    short y = 3;
+    if( fullDemo_ && W >= 140 )
+        {
+        x = 123;
+        y = std::max<short>( 2, H - height - 2 );
+        }
+    if( x + width > W - 2 )
+        x = std::max<short>( 1, W - width - 2 );
+    if( y + height > H - 2 )
+        y = std::max<short>( 1, H - height - 2 );
+    return TRect( x, y, x + width, y + height );
+}
+
 void TAsoduApp::openTrend( int idx )
 {
     if( idx < 0 || idx >= (int)slots_.size() )
@@ -406,7 +451,7 @@ void TAsoduApp::openTrend( int idx )
     if( r.b.x <= r.a.x + 10 || r.b.y <= r.a.y + 4 )
         return; // desktop too small for a graph
 
-    const asodu::Channel& c = emulator_.channels()[idx];
+    const asodu::Channel& c = demo_.channels()[idx];
     std::string title = c.code + " " + c.name;
 
     asodu::TTrendWindow *win = new asodu::TTrendWindow( r, title.c_str() );
@@ -465,9 +510,9 @@ void TAsoduApp::openMimic( int idx )
     // Discrete demo lamps remain explicit fallback indicators; real G11
     // elements are mapped separately and never silently invented.
     std::vector<asodu::LampDef> lamps = {
-        {5, (int)( SW * 0.10 ), (int)( SH * 0.85 ), 14}, // M-101 pump
-        {6, (int)( SW * 0.22 ), (int)( SH * 0.85 ), 14}, // M-102 pump
-        {7, (int)( SW * 0.34 ), (int)( SH * 0.85 ), 14}, // AL-01 emergency stop
+        {6, (int)( SW * 0.10 ), (int)( SH * 0.85 ), 14}, // M-101 pump
+        {7, (int)( SW * 0.22 ), (int)( SH * 0.85 ), 14}, // M-102 pump
+        {8, (int)( SW * 0.34 ), (int)( SH * 0.85 ), 14}, // AL-01 emergency stop
     };
     std::vector<asodu::BarDef> bars;
     bool hasMappedIndicators = false;
@@ -483,7 +528,7 @@ void TAsoduApp::openMimic( int idx )
         {
         asodu::MimicIndicators mapped;
         if( !asodu::mapLegacyMimicElements(
-                elements, emulator_.channels(), legacy_, SW, SH, mapped, dbError ) )
+                elements, demo_.channels(), legacy_, SW, SH, mapped, dbError ) )
             databaseFailed( "mimic mapping", dbError );
         else
             {
@@ -498,13 +543,13 @@ void TAsoduApp::openMimic( int idx )
     if( !hasMappedIndicators )
         {
         // No mapped G11 elements: retain a useful, explicitly demo fallback.
-        for( int i = 0; i < 5; ++i )
-            bars.push_back( {i, (int)( SW * ( 0.55 + 0.08 * i ) ),
+        for( int i = 0; i < 6; ++i )
+            bars.push_back( {i, (int)( SW * ( 0.50 + 0.07 * i ) ),
                              (int)( SH * 0.12 ), 20, (int)( SH * 0.55 )} );
         }
 
     asodu::TMimicView *view = new asodu::TMimicView(
-        client, &slide, &emulator_.channels(), lamps, bars );
+        client, &slide, &demo_.channels(), lamps, bars );
     view->growMode = gfGrowHiX | gfGrowHiY;
     win->insert( view );
     deskTop->insert( win );
@@ -512,6 +557,31 @@ void TAsoduApp::openMimic( int idx )
 
     slot.win = win;
     slot.view = view;
+}
+
+void TAsoduApp::openProcessing()
+{
+    if( processingWin_ )
+        {
+        processingWin_->show();
+        processingWin_->select();
+        return;
+        }
+    TRect d = deskTop->getExtent();
+    const short W = d.b.x - d.a.x;
+    const short H = d.b.y - d.a.y;
+    TRect r = processingRect( W, H );
+    if( r.b.x <= r.a.x + 10 || r.b.y <= r.a.y + 4 )
+        return;
+    processingWin_ = new asodu::TTrendWindow( r, "Processing / shift reports" );
+    TRect client = processingWin_->getExtent();
+    client.a.x += 1; client.a.y += 1;
+    client.b.x -= 1; client.b.y -= 1;
+    processingView_ = new asodu::TProcessingView( client, &processingSnapshot_ );
+    processingView_->growMode = gfGrowHiX | gfGrowHiY;
+    processingWin_->insert( processingView_ );
+    deskTop->insert( processingWin_ );
+    processingWin_->select();
 }
 
 double TAsoduApp::elapsed() const
@@ -534,12 +604,17 @@ void TAsoduApp::idle()
 void TAsoduApp::refreshValues()
 {
     const double t = elapsed();
-    emulator_.update( t );
-
-    const auto& channels = emulator_.channels();
     std::string dbError;
-    if( !runtime_.saveChannels( channels, t, dbError ) )
+    if( !demo_.advance( t, dbError ) )
+        {
+        databaseFailed( "processing update", dbError );
+        return;
+        }
+    dbError.clear();
+    if( !demo_.persist( t, dbError ) )
         databaseFailed( "sample write", dbError );
+
+    const auto& channels = demo_.channels();
 
     for( size_t i = 0; i < rows_.size() && i < channels.size(); ++i )
         {
@@ -570,6 +645,9 @@ void TAsoduApp::refreshValues()
             slot.view->setTime( t );
             slot.view->reload();
             }
+    processingSnapshot_ = demo_.snapshot();
+    if( processingView_ )
+        processingView_->reload();
 }
 
 TMenuBar *TAsoduApp::initMenuBar( TRect r )
@@ -579,6 +657,7 @@ TMenuBar *TAsoduApp::initMenuBar( TRect r )
     return new TMenuBar( r,
       *new TSubMenu( "~S~ystem", kbAltS ) +
         *new TMenuItem( "~C~urrent values", cmValues, kbNoKey ) +
+        *new TMenuItem( "~P~rocessing / reports", cmProcessing, kbNoKey ) +
          newLine() +
         *new TMenuItem( "~A~bout...", cmAsoduAbout, kbAltA ) +
          newLine() +
@@ -589,9 +668,10 @@ TMenuBar *TAsoduApp::initMenuBar( TRect r )
         *new TMenuItem( "F-101 Feed flow", cmTrendBase + 2, kbNoKey ) +
         *new TMenuItem( "L-101 Tank level", cmTrendBase + 3, kbNoKey ) +
         *new TMenuItem( "V-101 Pump vibration", cmTrendBase + 4, kbNoKey ) +
-        *new TMenuItem( "M-101 Pump M-101 running", cmTrendBase + 5, kbNoKey ) +
-        *new TMenuItem( "M-102 Pump M-102 running", cmTrendBase + 6, kbNoKey ) +
-        *new TMenuItem( "AL-01 Emergency stop loop", cmTrendBase + 7, kbNoKey ) +
+        *new TMenuItem( "X-101 Auxiliary process value", cmTrendBase + 5, kbNoKey ) +
+        *new TMenuItem( "M-101 Pump M-101 running", cmTrendBase + 6, kbNoKey ) +
+        *new TMenuItem( "M-102 Pump M-102 running", cmTrendBase + 7, kbNoKey ) +
+        *new TMenuItem( "AL-01 Emergency stop loop", cmTrendBase + 8, kbNoKey ) +
       *new TSubMenu( "~M~imic", kbAltM ) +
         *new TMenuItem( "MEL_01", cmMimicBase + 0, kbNoKey ) +
         *new TMenuItem( "MEL_02", cmMimicBase + 1, kbNoKey ) +
@@ -633,8 +713,15 @@ int main( int argc, char** argv )
         }
 
     const char* databaseEnvironment = std::getenv( "ASODU_DB" );
-    const std::string databasePath = databaseEnvironment && *databaseEnvironment
-        ? databaseEnvironment : ASODU_DB_PATH;
+    if( !databaseEnvironment || !*databaseEnvironment )
+        {
+        std::fprintf( stderr,
+            "ASODU_DB must name a writable database copy; the canonical data/asodu.db is read-only input.\n"
+            "Example: cp data/asodu.db /tmp/asodu.db && ASODU_DB=/tmp/asodu.db %s --full\n",
+            argv[0] );
+        return 2;
+        }
+    const std::string databasePath = databaseEnvironment;
     asodu::Database database( databasePath );
     std::string error;
     if( !database.open( error ) || !database.ensureRuntimeSchema( error ) )
@@ -644,7 +731,15 @@ int main( int argc, char** argv )
         return 1;
         }
 
-    TAsoduApp app( full, database );
+    asodu::DemoRuntime demo( database );
+    if( !demo.initialize( error ) )
+        {
+        std::fprintf( stderr, "Cannot initialize processing runtime: %s\n",
+                      error.c_str() );
+        return 1;
+        }
+
+    TAsoduApp app( full, database, demo );
     app.run();
     app.saveLayout();
     return 0;

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <limits>
 #include <string_view>
 #include <utility>
@@ -17,12 +18,13 @@ sqlite3* db(Database& database) {
 }
 
 const char* legacyKeyForCode(std::string_view code) {
-    static constexpr std::array<std::pair<std::string_view, const char*>, 5> mappings{{
+    static constexpr std::array<std::pair<std::string_view, const char*>, 6> mappings{{
         {"T-101", "01040001"},
         {"P-101", "01040002"},
         {"F-101", "01040004"},
         {"L-101", "01040006"},
         {"V-101", "01040007"},
+        {"X-101", "0104001D"},
     }};
     const auto it = std::find_if(mappings.begin(), mappings.end(), [&](const auto& mapping) {
         return mapping.first == code;
@@ -31,15 +33,11 @@ const char* legacyKeyForCode(std::string_view code) {
 }
 
 bool begin(Database& database, std::string& error) {
-    return sql::exec(db(database), "BEGIN IMMEDIATE", error);
+    return database.beginTransaction(error);
 }
 
 bool finish(Database& database, bool ok, std::string& error) {
-    if (ok && sql::exec(db(database), "COMMIT", error))
-        return true;
-    std::string ignored;
-    sql::exec(db(database), "ROLLBACK", ignored);
-    return false;
+    return database.finishTransaction(ok, error);
 }
 
 } // namespace
@@ -87,6 +85,17 @@ bool RuntimeRepository::saveChannels(
     error.clear();
     if (channels.empty())
         return true;
+    if (!std::isfinite(simulationTime)) {
+        error = "non-finite channel simulation time";
+        return false;
+    }
+    for (const auto& channel : channels) {
+        if (!std::isfinite(channel.value) || !std::isfinite(channel.lowLimit) ||
+            !std::isfinite(channel.highLimit)) {
+            error = "non-finite channel value or limit: " + channel.code;
+            return false;
+        }
+    }
     sql::Statement current;
     sql::Statement archive;
     if (!sql::prepare(db(database_), R"SQL(

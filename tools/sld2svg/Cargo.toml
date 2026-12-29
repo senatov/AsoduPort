@@ -7,6 +7,3 @@ description = "AutoCAD SLD (level 2) to color SVG and asodu-vector-1 JSON conver
 [[bin]]
 name = "sld2svg"
 path = "src/main.rs"
-
-[profile.release]
-opt-level = 2

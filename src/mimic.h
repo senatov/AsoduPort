@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "emulator.h"
+#include "channel.h"
 #include "mimic_coordinates.h"
 #include "mimic_model.h"
 #include "slide.h"

@@ -44,18 +44,25 @@ original FCR directory adjusted for the local machine:
 
 ```bash
 python3 tools/migrate_btrieve.py \
-  --export-dir /tmp/btrieve-saved \
-  --fcr-dir /Users/senat/Downloads/Asodu \
+  --export-dir /path/to/btrieve-saved \
+  --fcr-dir /path/to/original/Asodu \
   --output data/asodu.db \
   --report data/migration-report.json \
   --demo
 ```
 
-`--demo` is optional. It seeds the explicitly documented demo tags and matching
-legacy analog history. Without it, the migrated legacy tables are still built,
-but native `tags`, `current_values`, and `archive_values` remain empty. The
-report records this choice in `demo_enabled` and records the resulting native
-row counts in `runtime_rows`.
+`--demo` is optional. It seeds the explicitly documented demo tags, matching
+legacy analog history, G8/G10 processing profiles, G1 shift settings, and C6
+historical reports. Without it, the migrated legacy tables are still built,
+but native runtime/processing tables remain empty. The report records this
+choice in `demo_enabled` and records the resulting native row counts in
+`runtime_rows`.
+
+Demo preflight is deliberately strict: all six analog G8 keys, all five known
+G10 report definitions, and a non-empty valid G1 schedule with positive
+retention are required. Missing files, present-but-empty exports, and partial
+profile sets fail before the destination or report is touched. Non-demo
+migrations may still contain empty native tables for later editing.
 
 The CLI is a thin wrapper. Implementation responsibilities are in:
 
@@ -63,6 +70,7 @@ The CLI is a thin wrapper. Implementation responsibilities are in:
 - `tools/asodu_migration/layouts.py` — legacy byte layouts and `Spec` validation;
 - `tools/asodu_migration/butil.py` — external `.SAV`/FCR readers;
 - `tools/asodu_migration/demo.py` — explicit demo mappings and seed data;
+- `tools/asodu_migration/processing.py` — G8/G10/G1 processing seed and C6 import;
 - `tools/asodu_migration/service.py` — transaction and file-commit orchestration;
 - `tools/asodu_migration/cli.py` — argument parsing and output.
 
@@ -99,10 +107,11 @@ Every source record is inserted into `legacy_records` with its source filename,
 zero-based record index, byte length, raw BLOB, and SHA-256. Typed tables refer
 to that audit record by `record_id`.
 
-## 4. Schema-v2 layout corrections
+## 4. Layout corrections retained in schema v3
 
 The first typed migration matched counts but had semantic decoding errors.
-Schema version 2 corrects the layout and the C++ reader together.
+Schema version 2 corrected the layout and the C++ reader together; schema v3
+retains those corrections and adds the native processing vertical slice.
 
 ### C2 — current analog values
 
@@ -156,13 +165,40 @@ The demo seed uses these editable mappings:
 | F-101 | `01040004` |
 | L-101 | `01040006` |
 | V-101 | `01040007` |
+| X-101 | `0104001D` |
 | M-101, M-102, AL-01 | `NULL` / demo-only |
 
 The names are modern demonstration labels. `tags.map_source` distinguishes
 `legacy-key-demo` from `demo-only`. Unmapped G11 keys remain in SQLite and are
 reported as unmapped by the native mapper.
 
-## 6. Verification
+## 6. Schema-v3 processing seed
+
+The canonical `--demo` migration produces these native rows in addition to the
+5101 immutable legacy records:
+
+| Table | Rows | Source / meaning |
+|---|---:|---|
+| `tags` | 9 | Six analog mappings plus three discrete demo tags |
+| `current_values` | 6 | Latest matching C2 value for each analog mapping |
+| `archive_values` | 1200 | 200 matching C5 values for each of six analog keys |
+| `processing_profiles` | 6 | Actual G8 coefficients plus explicit nullable demo limits |
+| `computed_profiles` | 5 | G10 R-101…R-105, base keys, flags and counters |
+| `shift_schedule` | 5 | G1 starts/ends `[910,915,920,925,930]` / `[915,920,925,930,935]` |
+| `shift_reports` | 52 | C6 history with full-year IDs and unknown `sample_count=0` |
+| `processing_samples` | 0 | Filled only by native runtime on a DB copy |
+
+Active demo setpoints are deliberately separate from legacy fields. In
+particular, L-101 legacy `hbc=9` is retained with its configured flag but is not
+silently used as the active 40..80 regulation range. G10 mode is resolved with
+average precedence, and native loading rejects a mode/flags conflict.
+
+The demo clock base is `1995-03-01 15:08:00 UTC`, with 60 simulated seconds per
+real second and 60-day retention. C6 year conversion uses 70–99 → 1900s and
+00–69 → 2000s. Imported report periods come from the G1 schedule; C6 has no
+sample counter, so zero means unknown rather than a measured zero samples.
+
+## 7. Verification
 
 Run the modular tests:
 
@@ -179,9 +215,16 @@ sqlite3 data/asodu.db \
   'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT COUNT(*) FROM legacy_records;'
 ```
 
-Expected results are `ok`, no foreign-key rows, and `5101`. The tests additionally
-compare typed C2/G8/G11 values directly with independent raw-byte calculations,
-so a matching record count cannot hide a wrong offset or width.
+Expected results are `ok`, no foreign-key rows, and `5101`. Schema-v3 demo
+checks additionally expect `PRAGMA user_version = 3`, 9 tags, 6 current values,
+1200 archive values, 6 processing profiles, 5 computed profiles, 5 schedule
+slots, and 52 imported reports. The tests additionally compare typed C2/G8/G11
+values directly with independent raw-byte calculations, so a matching record
+count cannot hide a wrong offset or width. Fixtures also cover complete and
+partial demo exports, case/hard-link aliases, schema/export/FCR input
+protection, sidecar preservation, and report failures on both sides of the DB
+commit. Native tests inject late schema and
+repository failures to verify rollback and retry on temporary copies.
 
 For runtime tests, copy the DB first; never use the canonical file as a write
 fixture:
@@ -192,18 +235,26 @@ ASODU_DB=/tmp/asodu-test.db ./build-xcode/Debug/asodu-mimic \
   --slide 1 --seconds 2 --shot /tmp/asodu-test.bmp
 ```
 
-## 7. File-commit and report failure policy
+## 8. File-commit and report failure policy
 
 The importer builds a new SQLite file beside the destination and installs it
 with `os.replace()` only after a successful transaction. The optional report is
 fully written to a temporary file before that installation.
 
-- An export, schema, transaction, or pre-commit report error removes temporary
-  files and leaves the old DB untouched.
+- An export, schema, transaction, demo-preflight, or pre-commit report error
+  removes temporary files and leaves the old DB untouched.
+- Output/report paths may not alias the DB, its sidecars, the schema, any BUTIL
+  export, or any FCR input. Checks use resolved paths, conservative macOS case
+  folding, and `samefile()` for existing files/hard links; identity-check
+  errors fail closed.
+- Existing `<output>-wal`, `<output>-shm`, or `<output>-journal` files stop the
+  migration. Close all SQLite connections and checkpoint/remove them first;
+  the importer never unlinks a possibly live sidecar. The check runs both
+  before building and immediately before installation.
 - Once the new DB is installed, it is the canonical commit. A report-rename
   error is returned as `MigrationResult.warning` and printed as a warning; the
   CLI does not incorrectly return status 1 after the old DB has been replaced.
 
 `runtime_rows` in the report is a statement about seeded SQLite rows only.
-Native integration is established separately by `asodu-core-tests` and the SDL
-runtime capture.
+Native integration is established separately by `asodu-core-tests`, real
+Terminal.app TUI smoke/captures, and SDL runtime captures on temporary DB copies.

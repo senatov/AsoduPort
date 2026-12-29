@@ -8,7 +8,7 @@
 #define Uses_TWindow
 #include <tvision/tv.h>
 
-#include "emulator.h"
+#include "channel.h"
 
 namespace asodu {
 

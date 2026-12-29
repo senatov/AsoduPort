@@ -232,8 +232,10 @@ void drawSidePanel(
     // Three discrete demo lamps. Compact spacing keeps them inside small windows.
     const int lampSpacing = std::max(32, std::min(76, (panelW - 30) / 3));
     const int lampRadius = std::max(8, std::min(21, lampSpacing / 2 - 4));
-    const int lampChannels[3] = {5, 6, 7};
+    const int lampChannels[3] = {6, 7, 8};
     for (int i = 0; i < 3; ++i) {
+        if (lampChannels[i] >= static_cast<int>(channels.size()))
+            continue;
         const Channel& channel = channels[lampChannels[i]];
         const int cx = panelX + 42 + i * lampSpacing;
         const int cy = std::min(66, std::max(lampRadius, height / 8));
@@ -252,8 +254,8 @@ void drawSidePanel(
 
     const int baseY = std::max(0, height - 58);
     const int maxH = std::max(1, height - 240);
-    const int barW = std::max(4, (panelW - 20) / 5 - 14);
-    for (int i = 0; i < 5; ++i) {
+    const int barW = std::max(4, (panelW - 20) / 6 - 14);
+    for (int i = 0; i < 6 && i < static_cast<int>(channels.size()); ++i) {
         const Channel& channel = channels[i];
         const double range = channel.highLimit - channel.lowLimit;
         const double fraction = range > 0.0

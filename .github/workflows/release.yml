@@ -1,0 +1,161 @@
+name: Release — AsoduPort DMG
+
+# Manual dispatch only. There are deliberately no push or tag triggers, so a
+# tag can never cause a publish to happen accidentally. Publishing is opt-in
+# via the "publish" input and is disabled by default.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Four-component release version (e.g. 0.1.0.1). Leave empty to auto-increment from the latest v* tag or gui/resources/release_version.asc.'
+        required: false
+        type: string
+      build:
+        description: 'Explicit monotonic build floor. Required for publish because CI runners have no persistent local counter.'
+        required: false
+        type: string
+      notarize:
+        description: 'Submit the DMG to Apple notarytool and staple it (requires notary secrets).'
+        required: false
+        default: false
+        type: boolean
+      publish:
+        description: 'Tag, push and create the GitHub release with the DMG (requires signing and repo secrets). Disabled by default.'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build DMG (macOS arm64, Rust 1.101.0)
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # The default GITHUB_TOKEN stays read-only. Publishing uses a PAT
+          # (contents: write) and only when the publish input is enabled.
+          token: ${{ inputs.publish && secrets.ASODU_RELEASE_TOKEN || github.token }}
+
+      - name: Enforce publish branch
+        if: inputs.publish
+        run: |
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "❌ Publishing is only allowed from the main branch (current ref: ${{ github.ref }})."
+            exit 1
+          fi
+
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.101.0 --profile minimal
+
+      - name: Install DMG renderer
+        run: |
+          if ! command -v rsvg-convert >/dev/null 2>&1; then
+            brew install librsvg
+          fi
+
+      - name: Run release script fixture tests
+        run: zsh Scripts/test_release_automation.zsh
+
+      - name: Validate publish/notarize secrets
+        if: inputs.publish || inputs.notarize
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          NOTARIZE: ${{ inputs.notarize }}
+          BUILD_INPUT: ${{ inputs.build }}
+          ASODU_RELEASE_TOKEN: ${{ secrets.ASODU_RELEASE_TOKEN }}
+          ASODU_SIGN_IDENTITY: ${{ secrets.ASODU_SIGN_IDENTITY }}
+          ASODU_TEAM_ID: ${{ secrets.ASODU_TEAM_ID }}
+          ASODU_SIGNING_CERTIFICATE_P12: ${{ secrets.ASODU_SIGNING_CERTIFICATE_P12 }}
+          ASODU_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.ASODU_SIGNING_CERTIFICATE_PASSWORD }}
+          ASODU_KEYCHAIN_PROFILE: ${{ secrets.ASODU_KEYCHAIN_PROFILE }}
+          ASODU_NOTARY_KEY: ${{ secrets.ASODU_NOTARY_KEY }}
+          ASODU_NOTARY_KEY_ID: ${{ secrets.ASODU_NOTARY_KEY_ID }}
+          ASODU_NOTARY_ISSUER: ${{ secrets.ASODU_NOTARY_ISSUER }}
+        run: |
+          # Secret values are never printed — only the names of missing ones.
+          missing=0
+          if [ "$PUBLISH" = "true" ]; then
+            [ -n "$ASODU_RELEASE_TOKEN" ] || { echo "❌ secret ASODU_RELEASE_TOKEN is required for publish (PAT with contents:write)"; missing=1; }
+            [ -n "$ASODU_SIGN_IDENTITY" ] || { echo "❌ secret ASODU_SIGN_IDENTITY is required for publish"; missing=1; }
+            [ -n "$ASODU_TEAM_ID" ] || { echo "❌ secret ASODU_TEAM_ID is required for publish"; missing=1; }
+            case "$BUILD_INPUT" in
+              ''|*[!0-9]*) echo "❌ a positive integer build input is required for CI publish"; missing=1 ;;
+              *) [ "$BUILD_INPUT" -gt 0 ] || { echo "❌ CI build input must be positive"; missing=1; } ;;
+            esac
+          fi
+          if [ "$PUBLISH" = "true" ] || [ "$NOTARIZE" = "true" ]; then
+            [ -n "$ASODU_SIGNING_CERTIFICATE_P12" ] || { echo "❌ secret ASODU_SIGNING_CERTIFICATE_P12 is required for signing (base64-encoded Developer ID .p12)"; missing=1; }
+            [ -n "$ASODU_SIGNING_CERTIFICATE_PASSWORD" ] || { echo "❌ secret ASODU_SIGNING_CERTIFICATE_PASSWORD is required for signing"; missing=1; }
+          fi
+          if [ "$NOTARIZE" = "true" ]; then
+            [ -n "$ASODU_SIGN_IDENTITY" ] || { echo "❌ secret ASODU_SIGN_IDENTITY is required for notarize"; missing=1; }
+            [ -n "$ASODU_TEAM_ID" ] || { echo "❌ secret ASODU_TEAM_ID is required for notarize"; missing=1; }
+            if [ -z "$ASODU_NOTARY_KEY" ] || [ -z "$ASODU_NOTARY_KEY_ID" ] || [ -z "$ASODU_NOTARY_ISSUER" ]; then
+              echo "❌ CI notarize requires the complete ASODU_NOTARY_KEY, ASODU_NOTARY_KEY_ID and ASODU_NOTARY_ISSUER triple; keychain profiles are not accepted"
+              missing=1
+            fi
+          fi
+          if [ "$missing" != "0" ]; then
+            exit 1
+          fi
+          echo "✅ Required secrets are present (values are never printed)."
+
+      - name: Import signing certificate into an ephemeral keychain
+        if: inputs.publish || inputs.notarize
+        env:
+          P12_B64: ${{ secrets.ASODU_SIGNING_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.ASODU_SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$P12_B64" ]; then
+            echo "❌ ASODU_SIGNING_CERTIFICATE_P12 is required for this workflow run."
+            exit 1
+          fi
+          KEYCHAIN_PATH="$RUNNER_TEMP/asodu-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen | tr -d '-')"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          printf '%s' "$P12_B64" | base64 -D > "$RUNNER_TEMP/asodu-cert.p12"
+          security import "$RUNNER_TEMP/asodu-cert.p12" -k "$KEYCHAIN_PATH" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/asodu-cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          echo "✅ Signing certificate imported (identity name comes from the ASODU_SIGN_IDENTITY secret)."
+
+      - name: Build release DMG
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          ASODU_RELEASE_BUILD: ${{ inputs.build }}
+          NOTARIZE_INPUT: ${{ inputs.notarize }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+          ASODU_RELEASE_CI: "1"
+          ASODU_RELEASE_SKIP_FINDER: "1"
+          ASODU_RELEASE_OUTPUT_DIR: ${{ github.workspace }}/build/release
+          ASODU_SIGN_IDENTITY: ${{ secrets.ASODU_SIGN_IDENTITY }}
+          ASODU_TEAM_ID: ${{ secrets.ASODU_TEAM_ID }}
+          ASODU_KEYCHAIN_PROFILE: ${{ secrets.ASODU_KEYCHAIN_PROFILE }}
+          ASODU_NOTARY_KEY: ${{ secrets.ASODU_NOTARY_KEY }}
+          ASODU_NOTARY_KEY_ID: ${{ secrets.ASODU_NOTARY_KEY_ID }}
+          ASODU_NOTARY_ISSUER: ${{ secrets.ASODU_NOTARY_ISSUER }}
+          GH_TOKEN: ${{ inputs.publish && secrets.ASODU_RELEASE_TOKEN || github.token }}
+        shell: zsh {0}
+        run: |
+          set -e -o pipefail
+          args=()
+          if [[ -n "$VERSION_INPUT" ]]; then args+=("$VERSION_INPUT"); fi
+          if [[ "$NOTARIZE_INPUT" == "true" ]]; then args+=(--notarize); fi
+          if [[ "$PUBLISH_INPUT" == "true" ]]; then args+=(--publish); fi
+          zsh Scripts/release.zsh "${args[@]}"
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: asoduport-dmg
+          path: build/release/*.dmg
+          if-no-files-found: error

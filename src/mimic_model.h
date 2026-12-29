@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "emulator.h"
+#include "channel.h"
 
 namespace asodu {
 

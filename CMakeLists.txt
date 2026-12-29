@@ -22,13 +22,17 @@ add_executable(asodu
   src/legacy_repository.cpp
   src/mimic_model.cpp
   src/emulator.cpp
+  src/demo_runtime.cpp
+  src/processing.cpp
+  src/processing_repository.cpp
+  src/shift_repository.cpp
+  src/processing_view.cpp
   src/graph.cpp
   src/slide.cpp
   src/mimic.cpp
 )
 target_compile_definitions(asodu PRIVATE
   ASODU_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/slides"
-  ASODU_DB_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/asodu.db"
 )
 target_compile_features(asodu PRIVATE cxx_std_20)
 target_link_libraries(asodu PRIVATE tvision::tvision SQLite3::SQLite3)
@@ -50,11 +54,14 @@ add_executable(asodu-mimic
   src/mimic_model.cpp
   src/slide.cpp
   src/emulator.cpp
+  src/demo_runtime.cpp
+  src/processing.cpp
+  src/processing_repository.cpp
+  src/shift_repository.cpp
 )
 target_compile_features(asodu-mimic PRIVATE cxx_std_20)
 target_compile_definitions(asodu-mimic PRIVATE
   ASODU_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/slides"
-  ASODU_DB_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/asodu.db"
 )
 target_compile_options(asodu-mimic PRIVATE ${SDL2_CFLAGS})
 target_link_libraries(asodu-mimic PRIVATE ${SDL2_LIBS} SQLite3::SQLite3)
@@ -69,6 +76,12 @@ if(BUILD_TESTING)
     src/mimic_model.cpp
     src/slide.cpp
     src/emulator.cpp
+    src/demo_runtime.cpp
+    src/gui_backend.cpp
+    src/ffi/demo_ffi.cpp
+    src/processing.cpp
+    src/processing_repository.cpp
+    src/shift_repository.cpp
     src/layout.cpp
   )
   target_compile_features(asodu-core-tests PRIVATE cxx_std_20)

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import sys
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -15,10 +16,11 @@ from typing import Any
 from .butil import declared_fcr_records, find_case_insensitive, read_save
 from .demo import seed_demo
 from .layouts import SPECS, Spec
+from .processing import seed_processing, validate_demo_exports
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "data" / "schema.sql"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,67 @@ def _remove_quietly(path: Path | None) -> None:
         path.unlink(missing_ok=True)
 
 
+def _normalized_destination(path: Path) -> str:
+    resolved = str(path.expanduser().resolve(strict=False))
+    # POSIX normcase does not model macOS's default case-insensitive volumes.
+    return resolved.casefold() if sys.platform == "darwin" else resolved
+
+
+def _paths_alias(left: Path, right: Path) -> bool:
+    if _normalized_destination(left) == _normalized_destination(right):
+        return True
+    try:
+        return os.path.samefile(left, right)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError as error:
+        raise ValueError(
+            f"cannot verify whether {left} and {right} are the same file: {error}"
+        ) from error
+
+
+def _ensure_replaceable_destination(output: Path) -> None:
+    for suffix in ("-wal", "-shm", "-journal"):
+        sidecar = Path(f"{output}{suffix}")
+        if sidecar.exists() or sidecar.is_symlink():
+            raise ValueError(
+                f"destination sidecar exists: {sidecar}; close all SQLite "
+                "connections and checkpoint/remove it before migration"
+            )
+
+
+def _validate_output_paths(options: MigrationOptions) -> None:
+    _ensure_replaceable_destination(options.output)
+    if options.report is None:
+        return
+    protected = [
+        options.output,
+        *(Path(f"{options.output}{suffix}") for suffix in ("-wal", "-shm", "-journal")),
+    ]
+    for candidate in protected:
+        if _paths_alias(options.report, candidate):
+            raise ValueError("report and database output/sidecars must be different files")
+
+
+def _validate_input_aliases(
+    options: MigrationOptions, source_paths: dict[str, Path]
+) -> None:
+    protected = [SCHEMA, *source_paths.values()]
+    if options.fcr_dir:
+        protected.extend(
+            find_case_insensitive(options.fcr_dir, name + ".BTR") for name in SPECS
+        )
+    destinations = [options.output]
+    if options.report is not None:
+        destinations.append(options.report)
+    for destination in destinations:
+        for source in protected:
+            if _paths_alias(destination, source):
+                raise ValueError(
+                    f"output/report may not overwrite migration input: {source}"
+                )
+
+
 def _write_report_temporary(report: dict[str, Any], destination: Path) -> Path:
     """Fully write the report before the canonical DB replacement."""
     temporary = _temporary_path(destination)
@@ -94,7 +157,16 @@ def _write_report_temporary(report: dict[str, Any], destination: Path) -> Path:
 def _runtime_rows(connection: sqlite3.Connection) -> dict[str, int]:
     return {
         table: connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-        for table in ("tags", "current_values", "archive_values")
+        for table in (
+            "tags",
+            "current_values",
+            "archive_values",
+            "processing_profiles",
+            "computed_profiles",
+            "processing_samples",
+            "shift_schedule",
+            "shift_reports",
+        )
     }
 
 
@@ -120,10 +192,12 @@ def migrate(options: MigrationOptions) -> MigrationResult:
     """
     if not SCHEMA.is_file():
         raise ValueError(f"schema not found: {SCHEMA}")
-    if options.report and options.report.absolute() == options.output.absolute():
-        raise ValueError("report and database output must be different files")
+    _validate_output_paths(options)
 
     exports, source_paths = _load_exports(options)
+    _validate_input_aliases(options, source_paths)
+    if options.demo:
+        validate_demo_exports(exports)
     temporary_db = _temporary_path(options.output)
     temporary_report: Path | None = None
     connection: sqlite3.Connection | None = None
@@ -144,6 +218,9 @@ def migrate(options: MigrationOptions) -> MigrationResult:
             "G11 bytes 2..5 are one tag key, not independent I/O fields.",
             "C2 offset 17 is the 16-bit archive position; offset 19 is ALARM/display mode.",
             "runtime_rows describes seeded SQLite rows, not native C++ runtime verification.",
+            "Schema v3 adds editable G8/G10 processing profiles, samples and shift reports.",
+            "Active demo setpoints are nullable and separate from legacy zero/audit fields.",
+            "C6 years use a documented pivot; imported reports have sample_count=0 (unknown).",
         ],
     }
 
@@ -196,6 +273,7 @@ def migrate(options: MigrationOptions) -> MigrationResult:
                     )
             if options.demo:
                 seed_demo(connection, exports)
+                seed_processing(connection, exports)
             for key_name, value in (
                 ("schema_version", str(SCHEMA_VERSION)),
                 ("migration_source", "BUTIL 5.12 -SAVE"),
@@ -213,6 +291,7 @@ def migrate(options: MigrationOptions) -> MigrationResult:
         if options.report:
             temporary_report = _write_report_temporary(report, options.report)
 
+        _validate_output_paths(options)
         os.replace(temporary_db, options.output)
         database_committed = True
 

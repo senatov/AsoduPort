@@ -26,11 +26,18 @@ public:
 
     bool ensureRuntimeSchema(std::string& error);
 
+    // Repositories can join an outer unit of work. Only the outermost scope
+    // issues BEGIN/COMMIT/ROLLBACK; any failed inner scope marks rollback-only.
+    bool beginTransaction(std::string& error);
+    bool finishTransaction(bool ok, std::string& error);
+
 private:
     bool exec(const char* sql, std::string& error);
 
     sqlite3* db_ = nullptr;
     std::string path_;
+    unsigned transactionDepth_ = 0;
+    bool transactionRollbackOnly_ = false;
 };
 
 } // namespace asodu

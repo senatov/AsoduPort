@@ -294,6 +294,93 @@ CREATE TABLE IF NOT EXISTS archive_values (
     sampled_at REAL NOT NULL
 );
 
+-- Processing configuration is native and editable. Active limits are NULL
+-- when unset; legacy values and their configured flags remain audit data.
+CREATE TABLE IF NOT EXISTS processing_profiles (
+    tag_code TEXT PRIMARY KEY REFERENCES tags(code) ON UPDATE CASCADE ON DELETE CASCADE,
+    legacy_key TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    lbk REAL NOT NULL, hbk REAL NOT NULL,
+    lbe REAL NOT NULL, hbe REAL NOT NULL,
+    bkb REAL NOT NULL, bkc REAL NOT NULL, bkd REAL NOT NULL, bke REAL NOT NULL,
+    k_ftr REAL NOT NULL,
+    validity_low REAL, validity_high REAL,
+    regulation_low REAL, regulation_high REAL,
+    rate_low REAL, rate_high REAL,
+    legacy_lbc REAL, legacy_hbc REAL, legacy_lrb REAL, legacy_hrb REAL,
+    legacy_lsb REAL, legacy_hsb REAL,
+    legacy_lbc_configured INTEGER NOT NULL DEFAULT 0,
+    legacy_hbc_configured INTEGER NOT NULL DEFAULT 0,
+    legacy_lrb_configured INTEGER NOT NULL DEFAULT 0,
+    legacy_hrb_configured INTEGER NOT NULL DEFAULT 0,
+    legacy_lsb_configured INTEGER NOT NULL DEFAULT 0,
+    legacy_hsb_configured INTEGER NOT NULL DEFAULT 0,
+    setpoint_source TEXT NOT NULL DEFAULT 'demo'
+);
+
+CREATE TABLE IF NOT EXISTS computed_profiles (
+    report_code TEXT PRIMARY KEY,
+    legacy_key TEXT NOT NULL UNIQUE,
+    base_tag_code TEXT NOT NULL REFERENCES tags(code) ON UPDATE CASCADE,
+    mode TEXT NOT NULL CHECK (mode IN ('average', 'integral')),
+    legacy_flags INTEGER NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    archive_enabled INTEGER NOT NULL DEFAULT 0,
+    count_max INTEGER NOT NULL DEFAULT 1,
+    archive_max INTEGER NOT NULL DEFAULT 1,
+    archive_depth INTEGER NOT NULL DEFAULT 0,
+    regulation_low REAL,
+    regulation_high REAL
+);
+
+CREATE TABLE IF NOT EXISTS processing_samples (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tag_code TEXT NOT NULL REFERENCES tags(code) ON UPDATE CASCADE ON DELETE CASCADE,
+    raw_value REAL NOT NULL,
+    filtered_value REAL NOT NULL,
+    value REAL NOT NULL,
+    simulation_time REAL NOT NULL,
+    sampled_at REAL NOT NULL,
+    processing_valid INTEGER NOT NULL,
+    validity_alarm INTEGER NOT NULL,
+    regulation_alarm INTEGER NOT NULL,
+    rate_alarm INTEGER NOT NULL,
+    error TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS processing_samples_tag_time
+    ON processing_samples(tag_code, sampled_at, id);
+
+CREATE TABLE IF NOT EXISTS shift_schedule (
+    slot INTEGER PRIMARY KEY CHECK (slot > 0),
+    start_minute INTEGER NOT NULL,
+    end_minute INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS processing_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shift_reports (
+    report_code TEXT NOT NULL REFERENCES computed_profiles(report_code) ON UPDATE CASCADE,
+    legacy_key TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    month INTEGER NOT NULL,
+    day INTEGER NOT NULL,
+    shift INTEGER NOT NULL,
+    start_minute INTEGER NOT NULL,
+    end_minute INTEGER NOT NULL,
+    value REAL NOT NULL,
+    sample_count INTEGER NOT NULL,
+    period_start INTEGER NOT NULL,
+    period_end INTEGER NOT NULL,
+    PRIMARY KEY (report_code, year, month, day, shift)
+);
+
+CREATE INDEX IF NOT EXISTS shift_reports_period
+    ON shift_reports(period_end, report_code);
+
 CREATE INDEX IF NOT EXISTS archive_values_tag_time
     ON archive_values(tag_code, sampled_at, id);
 CREATE INDEX IF NOT EXISTS mimic_elements_slide
@@ -301,4 +388,4 @@ CREATE INDEX IF NOT EXISTS mimic_elements_slide
 CREATE INDEX IF NOT EXISTS legacy_records_source
     ON legacy_records(source_file, record_index);
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;

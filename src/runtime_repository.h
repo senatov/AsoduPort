@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "database.h"
-#include "emulator.h"
+#include "channel.h"
 
 namespace asodu {
 

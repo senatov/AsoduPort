@@ -1,5 +1,6 @@
 build/
 build-*/
+target/
 .DS_Store
 xcuserdata/
 *.user
@@ -9,6 +10,8 @@ __pycache__/
 *.db-shm
 *.db-wal
 *.db-journal
+gui/resources/curr_version.asc
+gui/resources/release_date.asc
 
 # Obsolete DOS/Btrieve runtime and database artifacts are not stored here.
 legacy/bin/

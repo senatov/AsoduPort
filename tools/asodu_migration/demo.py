@@ -36,6 +36,7 @@ DEMO_TAGS = (
     DemoTag("F-101", "Feed flow", "01040004", 80.0, 160.0),
     DemoTag("L-101", "Tank level", "01040006", 40.0, 80.0),
     DemoTag("V-101", "Pump vibration", "01040007", 0.0, 4.0),
+    DemoTag("X-101", "Auxiliary process value", "0104001D", 35.0, 60.0),
     DemoTag("M-101", "Pump M-101 running", None, 0.0, 1.0, True),
     DemoTag("M-102", "Pump M-102 running", None, 0.0, 1.0, True),
     DemoTag("AL-01", "Emergency stop loop", None, 0.0, 1.0, True, True),
